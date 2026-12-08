@@ -1,0 +1,29 @@
+# Adhitya Sreenivas (@AdhityaSreenivas)
+
+> B.Tech CSE-IoT undergraduate at Jain University, Bangalore (Batch of 2029) building high-reliability AI pipelines, full-stack web & mobile systems, and connected IoT solutions.
+
+## Quick Facts
+- Name: Adhitya Sreenivas
+- GitHub: https://github.com/AdhityaSreenivas
+- Portfolio (dResume): https://dresume.com/publicProfile/cy5hZGhpdHlhLnNyZWVuaXZhc0BnbWFpbC5jb20
+- Email: s.adhitya.sreenivas@gmail.com
+- Education: B.Tech CSE-IoT, Jain University, Bangalore (Jun 2029); Chinmaya Vidyalaya CBSE, Coimbatore (Class 12 PCM-CS 85.6%, Class 10 90.4%, Apr 2025)
+- Languages Spoken: English (Speak, Read, Write), Hindi (Speak), Tamil (Speak)
+- Location & Relocation: Coimbatore / Bangalore, India — Open to opportunities anywhere, willing to relocate
+
+## Highlights & Recognition
+- WebSummit Qatar 2026: Represented dResume at the exhibition stall, pitch fest, and presentations.
+- NIRAL Hackathon 2026: Winner — Best Innovation Award.
+- TechSparks YourStory 2025 (Bangalore): Participant.
+- Smart India Hackathon (SIH): 2025 & 2026 participant; ZENITH'26 & Odoo x NMIT 2025 builder.
+- Research: Working on a research paper on Agentic AI applied to Human Resources (HR).
+- Stage & Leadership: Intra-college debate tournament winner, Master of Ceremony (event host), Theatre Club organizer/performer, school leadership roles, sports.
+
+## Key Repositories & Projects
+- Feedback_engine (https://github.com/AdhityaSreenivas/Feedback_engine): Multilingual Voice-of-Store platform (EN/Hinglish/HI/MR/TA) with vol=1 safety triage, Gamma-Poisson/NegBin/CUSUM anomaly detection (BY FDR <= 0.05), 5-team routing, Streamlit UI & ReportLab PDF briefs. Benchmarked at 1,832 rec/s (21.8s/40k CPU), 136 tests (90% branch cov), 22.46B MC draws.
+- Foresight (https://github.com/AdhityaSreenivas/Foresight | https://foresight-six-chi.vercel.app): Industrial HSE analytics platform for Potential Serious Injury or Fatality (PSIF) precursor prediction using DistilBERT + XGBoost + SHAP, deterministic energy-barrier & IOGP rules, PostgreSQL + pgvector, Django 5, Celery & Redis.
+- Constels (https://github.com/AdhityaSreenivas/Constels | https://constels.lightninglogics.me/): Climate-aware concrete durability screening across 37 Tamil Nadu districts (IS 456:2000, ERA5/CMIP6, Bharatlas seismic zoning, FastAPI, React, Three.js, PostGIS) built with Lightning Logics.
+- AuthenCheck (https://github.com/AdhityaSreenivas/AuthenCheck): Fake certificate and degree verification analytics dashboard (React, Tailwind CSS, Framer Motion, Recharts, D3).
+- odooXnmit2025 (https://github.com/AdhityaSreenivas/odooXnmit2025): SynergySphere cross-platform team collaboration MVP (Python, React, PostgreSQL, JWT, WebSockets, Docker).
+- Sports Arena Booking App (in development): Cross-platform Android & iOS app with companion website.
+- Flavorly: Recipe application built with Python and SQL.

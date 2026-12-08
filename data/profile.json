@@ -1,0 +1,155 @@
+{
+  "login": "AdhityaSreenivas",
+  "name": "Adhitya Sreenivas",
+  "badge": "SIGNAL LIVE · ADHITYA.OS",
+  "tagline": "Bangalore & Coimbatore, India  ·  B.Tech CSE-IoT '29 @ Jain University",
+  "roles": [
+    "CSE-IoT Engineer · Jain Univ '29",
+    "AI & Statistical Systems Builder",
+    "NIRAL '26 Best Innovation Winner",
+    "Debater · MC · WebSummit '26 Pitch"
+  ],
+  "highlights": [
+    { "value": "NIRAL '26", "label": "BEST INNOVATION AWARD", "accent": "gold" },
+    { "value": "WebSummit '26", "label": "QATAR STALL & PITCH FEST", "accent": "mint" },
+    { "value": "SIH '25 & '26", "label": "ZENITH '26 · TECHSPARKS '25", "accent": "violet" }
+  ],
+  "about": "Curious B.Tech CSE-IoT undergraduate at Jain University (Batch of '29) building high-reliability AI pipelines, full-stack platforms, and connected products. Whether tuning a 1,832 rec/s statistical anomaly engine, pitching dResume at WebSummit Qatar, or commanding a debate and theatre stage, I care about engineering that measures up and stories that move people.",
+  "ethos": "Measure rigorously, ship cleanly, and present like you're on the WebSummit stage.",
+  "now": [
+    { "label": "BUILDING", "value": "Feedback_engine, Foresight & Sports Arena Booking App" },
+    { "label": "RESEARCHING", "value": "Agentic AI workflows in Human Resources" },
+    { "label": "LANGUAGES", "value": "English (R/W/S) · Hindi · Tamil" },
+    { "label": "OPEN TO", "value": "AI/ML, IoT, Full-Stack & Product roles (Will relocate)" }
+  ],
+  "projects": [
+    {
+      "name": "Feedback_engine",
+      "repo": "https://github.com/AdhityaSreenivas/Feedback_engine",
+      "live": null,
+      "metric": "1,832 rec/s · 136 tests · 22.46B MC",
+      "summary": "Multilingual Voice-of-Store platform (EN/Hinglish/HI/MR/TA) turning raw store feedback into vol=1 safety triage, Gamma-Poisson/NegBin/CUSUM anomaly alerts (BY FDR <= 0.05), 5-team routing, and ReportLab PDF briefs.",
+      "tags": ["Python", "Polars", "DuckDB", "Scikit-learn", "Streamlit", "ReportLab"]
+    },
+    {
+      "name": "Foresight",
+      "repo": "https://github.com/AdhityaSreenivas/Foresight",
+      "live": "https://foresight-six-chi.vercel.app",
+      "metric": "DistilBERT + XGBoost + SHAP + pgvector",
+      "summary": "Industrial HSE analytics platform identifying Potential Serious Injury or Fatality (PSIF) precursors by fusing NLP embeddings and SHAP attributions with deterministic energy-barrier and IOGP Life-Saving Rules engines.",
+      "tags": ["Python", "Django", "PostgreSQL", "pgvector", "Celery", "Redis"]
+    },
+    {
+      "name": "Constels",
+      "repo": "https://github.com/AdhityaSreenivas/Constels",
+      "live": "https://constels.lightninglogics.me/",
+      "metric": "37 Districts · IS 456:2000 · 0.37 MAE",
+      "summary": "Climate-aware concrete durability screening across 37 Tamil Nadu districts using ERA5 & CMIP6 climate profiles, Bharatlas seismic zoning, interactive 3D visuals, and PDF spec audits. Built with Lightning Logics.",
+      "tags": ["Python", "TypeScript", "React", "Three.js", "FastAPI", "PostGIS"]
+    },
+    {
+      "name": "AuthenCheck",
+      "repo": "https://github.com/AdhityaSreenivas/AuthenCheck",
+      "live": null,
+      "metric": "Fraud Heatmaps & Verification Telemetry",
+      "summary": "Fake certificate and degree verification platform surfacing real-time credential anomaly alerts, fraud pattern heatmaps, and institution-level verification audit dashboards.",
+      "tags": ["JavaScript", "React", "Tailwind CSS", "Recharts", "D3", "Vite"]
+    },
+    {
+      "name": "odooXnmit2025",
+      "repo": "https://github.com/AdhityaSreenivas/odooXnmit2025",
+      "live": null,
+      "metric": "SynergySphere MVP · Real-time WebSockets",
+      "summary": "Cross-platform team collaboration workspace built for Odoo x NMIT 2025 featuring JWT authentication, task pipelines, threaded project discussions, and deadline reminders.",
+      "tags": ["Python", "React", "PostgreSQL", "JWT", "WebSockets", "Docker"]
+    }
+  ],
+  "stage": [
+    {
+      "kicker": "STAGE · GLOBAL",
+      "title": "WebSummit Qatar 2026",
+      "detail": "Represented dResume at the exhibition stall, pitch fest, and live company presentations.",
+      "accent": "mint"
+    },
+    {
+      "kicker": "TROPHY · HACKATHONS",
+      "title": "NIRAL '26 Best Innovation",
+      "detail": "Award winner at NIRAL 2026; active builder across SIH 2025 & 2026, Zenith'26, and TechSparks '25.",
+      "accent": "gold"
+    },
+    {
+      "kicker": "LAB · RESEARCH",
+      "title": "Agentic AI × HR Paper",
+      "detail": "Authoring research on Agentic AI in HR while shipping an Android & iOS Sports Arena Booking App.",
+      "accent": "violet"
+    },
+    {
+      "kicker": "MIC · LEADERSHIP",
+      "title": "Debate, Theatre & MC",
+      "detail": "Intra-college debate champion, Master of Ceremony host, theatre club organizer, and school leader.",
+      "accent": "coral"
+    }
+  ],
+  "stack": [
+    {
+      "group": "LANGUAGES",
+      "items": [
+        { "name": "Python", "icon": "python" },
+        { "name": "TypeScript", "icon": "typescript" },
+        { "name": "JavaScript", "icon": "javascript" },
+        { "name": "SQL", "icon": "postgresql" },
+        { "name": "HTML5", "icon": "html5" },
+        { "name": "CSS3", "icon": "css" }
+      ]
+    },
+    {
+      "group": "FRAMEWORKS",
+      "items": [
+        { "name": "FastAPI", "icon": "fastapi" },
+        { "name": "Django", "icon": "django" },
+        { "name": "React", "icon": "react" },
+        { "name": "Streamlit", "icon": "streamlit" },
+        { "name": "Tailwind", "icon": "tailwindcss" },
+        { "name": "Three.js", "icon": "threedotjs" }
+      ]
+    },
+    {
+      "group": "AI · DATA",
+      "items": [
+        { "name": "PyTorch", "icon": "pytorch" },
+        { "name": "Scikit", "icon": "scikitlearn" },
+        { "name": "Polars", "icon": "polars" },
+        { "name": "DuckDB", "icon": "duckdb" },
+        { "name": "Pydantic", "icon": "pydantic" },
+        { "name": "Gemini", "icon": "googlegemini" }
+      ]
+    },
+    {
+      "group": "IOT · OPS",
+      "items": [
+        { "name": "IoT", "icon": "arduino" },
+        { "name": "Android", "icon": "android" },
+        { "name": "Docker", "icon": "docker" },
+        { "name": "Celery", "icon": "celery" },
+        { "name": "Redis", "icon": "redis" },
+        { "name": "Actions", "icon": "githubactions" }
+      ]
+    }
+  ],
+  "domains": [
+    "Agentic AI",
+    "NLP & Anomaly Detection",
+    "IoT Systems",
+    "Full-Stack Web & Mobile",
+    "Explainable ML (SHAP)",
+    "Statistical Calibration",
+    "Pitching & Product Demos",
+    "Debate · Theatre · MC",
+    "Digital Marketing"
+  ],
+  "links": {
+    "dresume": "https://dresume.com/publicProfile/cy5hZGhpdHlhLnNyZWVuaXZhc0BnbWFpbC5jb20",
+    "email": "s.adhitya.sreenivas@gmail.com",
+    "github": "https://github.com/AdhityaSreenivas?tab=repositories"
+  }
+}

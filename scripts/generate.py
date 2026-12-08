@@ -1,0 +1,1057 @@
+#!/usr/bin/env python3
+"""Render animated light/dark SVG profile cards for AdhityaSreenivas.
+
+Curated profile details come from data/profile.json; live activity and language
+metrics are fetched from the GitHub GraphQL API. Each card is emitted in both
+dark and light themes so README.md adapts via <picture> prefers-color-scheme.
+
+Uses the Python standard library only so CI requires zero extra dependencies.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import math
+import os
+import re
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+from xml.sax.saxutils import escape
+
+ROOT = Path(__file__).resolve().parent.parent
+WIDTH = 880
+PAD = 32
+RIGHT = WIDTH - PAD
+
+SANS = "'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif"
+MONO = "'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace"
+ICON_URL = "https://cdn.jsdelivr.net/npm/simple-icons@15/icons/{slug}.svg"
+
+SANS_ADVANCE = 0.53
+MONO_ADVANCE = 0.60
+FIGURE_ADVANCE = {" ": 0.28, "/": 0.38, ",": 0.28, ".": 0.28}
+
+THEMES = {
+    "dark": {
+        "bg": "#0B1020",
+        "panel": "#121A30",
+        "panel2": "#16203A",
+        "border": "#243254",
+        "text": "#F8FAFC",
+        "soft": "#CBD5E1",
+        "muted": "#8B9BB8",
+        "mint": "#34D399",
+        "mint_deep": "#10B981",
+        "gold": "#FBBF24",
+        "gold_deep": "#F59E0B",
+        "violet": "#A78BFA",
+        "violet_deep": "#8B5CF6",
+        "coral": "#FB7185",
+        "chip": "#131E38",
+        "chip_border": "#293B66",
+        "empty": "#172340",
+        "levels": ["#064E3B", "#047857", "#10B981", "#34D399"],
+        "peak": "#FBBF24",
+        "slices": ["#34D399", "#A78BFA", "#FBBF24", "#FB7185", "#38BDF8", "#818CF8", "#2DD4BF", "#F472B6"],
+        "shade_right": 0.74,
+        "shade_left": 0.56,
+        "shimmer": "#FFFFFF",
+    },
+    "light": {
+        "bg": "#FCFBF8",
+        "panel": "#F3F1EA",
+        "panel2": "#EAE6DC",
+        "border": "#DDD7C9",
+        "text": "#111827",
+        "soft": "#374151",
+        "muted": "#6B7280",
+        "mint": "#059669",
+        "mint_deep": "#10B981",
+        "gold": "#D97706",
+        "gold_deep": "#F59E0B",
+        "violet": "#7C3AED",
+        "violet_deep": "#6D28D9",
+        "coral": "#E11D48",
+        "chip": "#F4F1EA",
+        "chip_border": "#D6CFC0",
+        "empty": "#EAE6DC",
+        "levels": ["#A7F3D0", "#6EE7B7", "#10B981", "#059669"],
+        "peak": "#D97706",
+        "slices": ["#059669", "#7C3AED", "#D97706", "#E11D48", "#0284C7", "#4F46E5", "#0D9488", "#DB2777"],
+        "shade_right": 0.86,
+        "shade_left": 0.72,
+        "shimmer": "#FFFFFF",
+    },
+}
+
+QUERY = """
+query($login: String!) {
+  user(login: $login) {
+    followers { totalCount }
+    pullRequests { totalCount }
+    contributionsCollection {
+      totalCommitContributions
+      contributionCalendar {
+        weeks { contributionDays { date contributionCount } }
+      }
+    }
+    repositories(first: 100, ownerAffiliations: OWNER, isFork: false, privacy: PUBLIC) {
+      totalCount
+      nodes {
+        stargazerCount
+        languages(first: 20) { edges { size node { name } } }
+      }
+    }
+  }
+}
+"""
+
+
+# --------------------------------------------------------------------------
+# Data fetching & metrics
+# --------------------------------------------------------------------------
+
+
+def fetch_github(token: str, login: str) -> dict:
+    """Fetch public profile telemetry and contribution calendar via GraphQL."""
+    body = json.dumps({"query": QUERY, "variables": {"login": login}}).encode()
+    request = urllib.request.Request(
+        "https://api.github.com/graphql",
+        data=body,
+        headers={
+            "Authorization": f"bearer {token}",
+            "Content-Type": "application/json",
+            "User-Agent": "adhitya-profile-cards",
+        },
+    )
+    with urllib.request.urlopen(request, timeout=30) as response:
+        payload = json.load(response)
+    if payload.get("errors"):
+        raise RuntimeError(f"GraphQL error: {payload['errors']}")
+    return payload["data"]["user"]
+
+
+def fetch_icon(slug: str) -> str | None:
+    """Download a single-path SVG icon from pinned simple-icons@15 CDN."""
+    try:
+        with urllib.request.urlopen(ICON_URL.format(slug=slug), timeout=15) as response:
+            svg = response.read().decode("utf-8")
+    except (urllib.error.URLError, TimeoutError) as error:
+        print(f"warning: icon '{slug}' unavailable ({error}); using monogram", file=sys.stderr)
+        return None
+    match = re.search(r'<path[^>]*\sd="([^"]+)"', svg)
+    return match.group(1) if match else None
+
+
+def activity_stats(days: list[tuple[str, int]]) -> dict:
+    """Compute streaks, peak day, active day count, and average velocity."""
+    counts = [count for _, count in days]
+    best = run = 0
+    for count in counts:
+        run = run + 1 if count else 0
+        best = max(best, run)
+
+    index = len(counts) - 1
+    if index >= 0 and counts[index] == 0:
+        index -= 1
+    current = 0
+    while index >= 0 and counts[index] > 0:
+        current += 1
+        index -= 1
+
+    total = sum(counts)
+    active = sum(1 for c in counts if c > 0)
+    peak = max(counts, default=0)
+    peak_date = next((d for d, c in reversed(days) if c == peak), days[-1][0] if days else "")
+    return {
+        "total": total,
+        "active": active,
+        "current": current,
+        "best": best,
+        "peak": peak,
+        "peak_date": peak_date,
+        "avg": total / max(1, len(counts)),
+        "start": days[0][0] if days else "",
+        "end": days[-1][0] if days else "",
+    }
+
+
+def language_shares(repos: list[dict]) -> list[tuple[str, float]]:
+    """Aggregate normalized byte shares across non-fork public repositories."""
+    totals: dict[str, int] = {}
+    for repo in repos:
+        for edge in repo["languages"]["edges"]:
+            name = edge["node"]["name"]
+            totals[name] = totals.get(name, 0) + edge["size"]
+    grand = sum(totals.values()) or 1
+    ordered = sorted(totals.items(), key=lambda kv: kv[1], reverse=True)
+    return [(name, size / grand) for name, size in ordered]
+
+
+# --------------------------------------------------------------------------
+# SVG primitives
+# --------------------------------------------------------------------------
+
+
+def text(
+    x: float,
+    y: float,
+    value: object,
+    size: float,
+    fill: str,
+    *,
+    mono: bool = False,
+    weight: int | None = None,
+    anchor: str | None = None,
+    spacing: float | None = None,
+    extra: str = "",
+) -> str:
+    attrs = [
+        f'x="{x:.1f}"',
+        f'y="{y:.1f}"',
+        f'font-size="{size}"',
+        f'fill="{fill}"',
+        f'class="{"mono" if mono else "sans"}"',
+    ]
+    if weight:
+        attrs.append(f'font-weight="{weight}"')
+    if anchor:
+        attrs.append(f'text-anchor="{anchor}"')
+    if spacing:
+        attrs.append(f'letter-spacing="{spacing}"')
+    if extra:
+        attrs.append(extra)
+    return f'<text {" ".join(attrs)}>{escape(str(value))}</text>'
+
+
+def width_of(value: str, size: float, mono: bool = False) -> float:
+    return len(value) * size * (MONO_ADVANCE if mono else SANS_ADVANCE)
+
+
+def figure_width(value: str, size: float) -> float:
+    return sum(FIGURE_ADVANCE.get(ch, 0.57) for ch in value) * size
+
+
+def wrap(value: str, size: float, width: float, mono: bool = False) -> list[str]:
+    limit = max(8, int(width / (size * (MONO_ADVANCE if mono else SANS_ADVANCE))))
+    lines: list[str] = []
+    line = ""
+    for word in value.split():
+        candidate = f"{line} {word}".strip()
+        if len(candidate) <= limit:
+            line = candidate
+        else:
+            if line:
+                lines.append(line)
+            line = word
+    if line:
+        lines.append(line)
+    return lines
+
+
+def section_label(t: dict, x: float, y: float, value: str, accent_key: str = "mint") -> str:
+    color = t[accent_key]
+    return (
+        f'<circle cx="{x + 4:.1f}" cy="{y - 4:.1f}" r="4" fill="{color}">'
+        f'<animate attributeName="opacity" values="1;0.45;1" dur="2.8s" repeatCount="indefinite"/>'
+        "</circle>"
+        + text(x + 16, y, value, 12, color, mono=True, weight=600, spacing=1.6)
+    )
+
+
+def shade(color: str, factor: float) -> str:
+    r, g, b = (int(color[i : i + 2], 16) for i in (1, 3, 5))
+    return "#{:02X}{:02X}{:02X}".format(*(max(0, min(255, round(c * factor))) for c in (r, g, b)))
+
+
+def pretty_date(iso: str) -> str:
+    if not iso:
+        return ""
+    day = dt.date.fromisoformat(iso)
+    return f"{day.day} {day.strftime('%b %Y')}"
+
+
+def cycle_css(name: str, count: int, step: float) -> str:
+    on = 100 / count
+    fade = min(2.4, on / 6)
+    return (
+        f"@keyframes {name}{{0%{{opacity:0}}{fade:.2f}%{{opacity:1}}"
+        f"{on - fade:.2f}%{{opacity:1}}{on:.2f}%{{opacity:0}}100%{{opacity:0}}}}"
+        f".{name}{{opacity:0;animation:{name} {count * step:.1f}s infinite}}"
+        f"@media (prefers-reduced-motion:reduce){{.{name}{{animation:none}}.{name}.first{{opacity:1}}}}"
+    )
+
+
+def cycle_delay(index: int, step: float) -> str:
+    """Offset cycle so item 0 is already visible at t=0 without a blank fade-in."""
+    return f"animation-delay:{index * step - 0.35:.2f}s"
+
+
+def document(t: dict, height: int, body: str, title: str, css: str = "") -> str:
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{height}" '
+        f'viewBox="0 0 {WIDTH} {height}" role="img" aria-label="{escape(title)}">'
+        f"<title>{escape(title)}</title>"
+        f"<style>.sans{{font-family:{SANS}}}.mono{{font-family:{MONO}}}{css}</style>"
+        f'<clipPath id="card"><rect x="1" y="1" width="{WIDTH - 2}" height="{height - 2}" rx="18"/></clipPath>'
+        f'<rect x="0.5" y="0.5" width="{WIDTH - 1}" height="{height - 1}" rx="18" fill="{t["bg"]}" stroke="{t["border"]}"/>'
+        f'<g clip-path="url(#card)">{body}</g>'
+        "</svg>"
+    )
+
+
+# --------------------------------------------------------------------------
+# Cards
+# --------------------------------------------------------------------------
+
+
+def card_hero(p: dict, t: dict) -> str:
+    """Mission Control Telemetry Header with Orbital IoT/AI Hub & Equalizer."""
+    height = 324
+    cx, cy = 724, 146
+    parts = [
+        "<defs>"
+        f'<radialGradient id="glowMint" cx="{cx - 24}" cy="{cy + 14}" r="260" gradientUnits="userSpaceOnUse">'
+        f'<stop offset="0" stop-color="{t["mint_deep"]}" stop-opacity="0.24"/>'
+        f'<stop offset="1" stop-color="{t["mint_deep"]}" stop-opacity="0"/></radialGradient>'
+        f'<radialGradient id="glowViolet" cx="{cx + 50}" cy="{cy - 44}" r="220" gradientUnits="userSpaceOnUse">'
+        f'<stop offset="0" stop-color="{t["violet_deep"]}" stop-opacity="0.22"/>'
+        f'<stop offset="1" stop-color="{t["violet_deep"]}" stop-opacity="0"/></radialGradient>'
+        f'<pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse">'
+        f'<circle cx="2" cy="2" r="1.15" fill="{t["border"]}"/></pattern>'
+        f'<linearGradient id="dotFade" x1="0" x2="1">'
+        f'<stop offset="0" stop-color="#fff" stop-opacity="0"/>'
+        f'<stop offset="0.48" stop-color="#fff" stop-opacity="1"/></linearGradient>'
+        f'<mask id="dotMask"><rect x="410" y="0" width="470" height="{height}" fill="url(#dotFade)"/></mask>'
+        "</defs>",
+        f'<rect x="0" y="0" width="{WIDTH}" height="{height}" fill="url(#dots)" mask="url(#dotMask)"/>',
+        f'<rect x="0" y="0" width="{WIDTH}" height="{height}" fill="url(#glowMint)"/>',
+        f'<rect x="0" y="0" width="{WIDTH}" height="{height}" fill="url(#glowViolet)"/>',
+    ]
+
+    # Orbital IoT & AI Signal Cluster
+    parts.append(
+        f'<circle cx="{cx}" cy="{cy}" r="102" fill="none" stroke="{t["mint"]}" stroke-opacity="0.28" stroke-dasharray="6 8">'
+        f'<animateTransform attributeName="transform" type="rotate" from="0 {cx} {cy}" to="360 {cx} {cy}" dur="28s" repeatCount="indefinite"/>'
+        "</circle>"
+    )
+    parts.append(
+        f'<circle cx="{cx}" cy="{cy}" r="72" fill="none" stroke="{t["violet"]}" stroke-opacity="0.32" stroke-dasharray="3 6">'
+        f'<animateTransform attributeName="transform" type="rotate" from="360 {cx} {cy}" to="0 {cx} {cy}" dur="18s" repeatCount="indefinite"/>'
+        "</circle>"
+    )
+    parts.append(
+        f'<circle cx="{cx}" cy="{cy}" r="42" fill="none" stroke="{t["gold"]}" stroke-opacity="0.28"/>'
+    )
+
+    # Expanding ping rings from core
+    for delay in ("0s", "1.4s"):
+        parts.append(
+            f'<circle cx="{cx}" cy="{cy}" r="22" fill="none" stroke="{t["mint"]}" stroke-width="1.5" opacity="0">'
+            f'<animate attributeName="r" values="22;56" dur="2.8s" begin="{delay}" repeatCount="indefinite"/>'
+            f'<animate attributeName="opacity" values="0.65;0" dur="2.8s" begin="{delay}" repeatCount="indefinite"/>'
+            "</circle>"
+        )
+
+    # 4 satellite nodes with bezier packet streams
+    satellites = [
+        (cx - 84, cy - 56, "IoT", t["mint"], "0s", "2.6s", -3),
+        (cx + 84, cy - 52, "AI", t["violet"], "0.7s", "2.9s", 3),
+        (cx - 80, cy + 62, "WEB", t["gold"], "1.3s", "2.7s", 3),
+        (cx + 82, cy + 60, "MIC", t["coral"], "1.9s", "3.1s", -3),
+    ]
+    for sx, sy, tag, col, begin, dur, dy in satellites:
+        ctrl_x = (cx + sx) / 2 + (14 if sy < cy else -14)
+        ctrl_y = (cy + sy) / 2 + (-14 if sx < cx else 14)
+        path_d = f"M{sx} {sy} Q{ctrl_x:.1f} {ctrl_y:.1f} {cx} {cy}"
+        parts.append(f'<path d="{path_d}" fill="none" stroke="{col}" stroke-opacity="0.34" stroke-width="1.3"/>')
+        parts.append(
+            f'<circle r="3.2" fill="{col}">'
+            f'<animateMotion path="{path_d}" dur="{dur}" begin="{begin}" repeatCount="indefinite"/>'
+            f'<animate attributeName="opacity" values="0;1;1;0" dur="{dur}" begin="{begin}" repeatCount="indefinite"/>'
+            "</circle>"
+        )
+        parts.append(
+            f'<g><animateTransform attributeName="transform" type="translate" values="0,0;0,{dy};0,0" dur="3.6s" begin="{begin}" repeatCount="indefinite"/>'
+            f'<rect x="{sx - 23}" y="{sy - 13}" width="46" height="26" rx="13" fill="{t["panel"]}" stroke="{col}" stroke-opacity="0.75"/>'
+            + text(sx, sy + 4, tag, 10.5, col, mono=True, weight=700, anchor="middle")
+            + "</g>"
+        )
+
+    # Center Hub
+    parts.append(
+        f'<circle cx="{cx}" cy="{cy}" r="24" fill="{t["panel2"]}" stroke="{t["mint"]}" stroke-width="1.8"/>'
+        + text(cx, cy + 5, "A·S", 13.5, t["text"], mono=True, weight=700, anchor="middle")
+    )
+
+    # Bottom-right animated audio/telemetry equalizer (nod to IoT + Stage/MC)
+    eq_x0, eq_base = 640, 294
+    eq_colors = [t["mint"], t["violet"], t["gold"], t["coral"]]
+    for i in range(14):
+        bx = eq_x0 + i * 12
+        col = eq_colors[i % len(eq_colors)]
+        h_min = 4 + (i % 3) * 2
+        h_max = 12 + ((i * 5) % 14)
+        dur = 1.0 + (i % 5) * 0.22
+        parts.append(
+            f'<rect x="{bx}" y="{eq_base - h_min}" width="6" height="{h_min}" rx="3" fill="{col}" fill-opacity="0.82">'
+            f'<animate attributeName="height" values="{h_min};{h_max};{h_min}" dur="{dur:.2f}s" repeatCount="indefinite"/>'
+            f'<animate attributeName="y" values="{eq_base - h_min};{eq_base - h_max};{eq_base - h_min}" dur="{dur:.2f}s" repeatCount="indefinite"/>'
+            "</rect>"
+        )
+
+    # Top status badge pill
+    badge_text = p["badge"]
+    badge_w = width_of(badge_text, 11, mono=True) + 42
+    parts.append(
+        f'<rect x="{PAD}" y="28" width="{badge_w:.1f}" height="28" rx="14" fill="{t["panel"]}" stroke="{t["border"]}"/>'
+        f'<circle cx="{PAD + 16}" cy="42" r="4" fill="{t["mint"]}">'
+        '<animate attributeName="opacity" values="1;0.35;1" dur="1.8s" repeatCount="indefinite"/></circle>'
+        f'<circle cx="{PAD + 16}" cy="42" r="4" fill="none" stroke="{t["mint"]}">'
+        '<animate attributeName="r" values="4;10" dur="1.8s" repeatCount="indefinite"/>'
+        '<animate attributeName="opacity" values="0.7;0" dur="1.8s" repeatCount="indefinite"/></circle>'
+        + text(PAD + 28, 46, badge_text, 11, t["mint"], mono=True, weight=600, spacing=1.3)
+    )
+
+    # Name & Cycling Role Prompt
+    parts.append(text(PAD, 108, p["name"], 46, t["text"], weight=700, spacing=-0.7))
+    step = 3.2
+    role_colors = [t["mint"], t["violet"], t["gold"], t["coral"]]
+    parts.append(text(PAD, 148, "~$", 17, t["muted"], mono=True, weight=600))
+    for i, role in enumerate(p["roles"]):
+        col = role_colors[i % len(role_colors)]
+        caret_x = PAD + 30 + width_of(role, 17, mono=True) + 6
+        first = " first" if i == 0 else ""
+        parts.append(
+            f'<g class="role{first}" style="{cycle_delay(i, step)}">'
+            + text(PAD + 30, 148, role, 17, col, mono=True, weight=600)
+            + f'<rect x="{caret_x:.1f}" y="133" width="9" height="19" rx="2" fill="{col}">'
+            '<animate attributeName="opacity" values="1;0;1" dur="0.95s" repeatCount="indefinite"/></rect>'
+            "</g>"
+        )
+
+    parts.append(text(PAD, 184, p["tagline"], 14.5, t["soft"]))
+    parts.append(f'<path d="M{PAD} 210H566" stroke="{t["border"]}"/>')
+
+    # Three highlight KPIs
+    cols = [PAD, 202, 392]
+    for x, item in zip(cols, p["highlights"]):
+        col = t[item["accent"]]
+        parts.append(f'<rect x="{x}" y="226" width="26" height="3" rx="1.5" fill="{col}"/>')
+        parts.append(text(x, 254, item["value"], 20, t["text"], weight=700))
+        parts.append(text(x, 276, item["label"], 10.5, t["muted"], mono=True, spacing=1.1))
+
+    css = cycle_css("role", len(p["roles"]), step)
+    return document(t, height, "".join(parts), f"{p['name']} — {', '.join(p['roles'])}", css)
+
+
+def card_button(t: dict, kind: str) -> str:
+    """Interactive-feel animated shimmer button pill."""
+    width, height = 224, 48
+    meta = {
+        "dresume": ("DRESUME", "mint"),
+        "email": ("EMAIL ME", "violet"),
+        "github": ("ALL REPOS", "gold"),
+    }[kind]
+    caption, accent_key = meta
+    col = t[accent_key]
+
+    if kind == "dresume":
+        glyph = (
+            f'<rect x="18" y="14" width="20" height="20" rx="5" fill="{col}" fill-opacity="0.16" stroke="{col}" stroke-width="1.5"/>'
+            + text(28, 28.5, "CV", 10, col, mono=True, weight=700, anchor="middle")
+        )
+    elif kind == "email":
+        glyph = (
+            f'<rect x="18" y="16" width="20" height="15" rx="3" fill="none" stroke="{col}" stroke-width="1.7"/>'
+            f'<path d="M19.5 17.5L28 24.5L36.5 17.5" fill="none" stroke="{col}" stroke-width="1.7" stroke-linecap="round"/>'
+        )
+    else:
+        glyph = (
+            f'<circle cx="28" cy="24" r="9.5" fill="{col}" fill-opacity="0.14" stroke="{col}" stroke-width="1.6"/>'
+            f'<path d="M24 22L28 19L32 22V28H24Z" fill="none" stroke="{col}" stroke-width="1.5" stroke-linejoin="round"/>'
+        )
+
+    shimmer_delay = {"dresume": "0s", "email": "1.2s", "github": "2.4s"}[kind]
+    css = (
+        f".sans{{font-family:{SANS}}}.mono{{font-family:{MONO}}}"
+        f".btn-root{{cursor:pointer}}"
+        f".btn-frame{{transition:stroke 0.2s ease, fill 0.2s ease}}"
+        f".btn-root:hover .btn-frame{{stroke:{col}}}"
+        f".btn-arrow{{transition:transform 0.2s ease}}"
+        f".btn-root:hover .btn-arrow{{transform:translate(2px,-2px)}}"
+    )
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" '
+        f'role="img" aria-label="{caption.title()}"><title>{caption.title()}</title>'
+        f"<style>{css}</style>"
+        "<defs>"
+        f'<linearGradient id="shine-{kind}" x1="0" y1="0" x2="1" y2="0">'
+        f'<stop offset="0" stop-color="{col}" stop-opacity="0"/>'
+        f'<stop offset="0.5" stop-color="{col}" stop-opacity="0.18"/>'
+        f'<stop offset="1" stop-color="{col}" stop-opacity="0"/>'
+        "</linearGradient>"
+        f'<clipPath id="pill-{kind}"><rect x="1" y="1" width="{width - 2}" height="{height - 2}" rx="13"/></clipPath>'
+        "</defs>"
+        '<g class="btn-root">'
+        f'<rect class="btn-frame" x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="13" fill="{t["bg"]}" stroke="{t["border"]}"/>'
+        f'<g clip-path="url(#pill-{kind})">'
+        f'<rect x="-80" y="0" width="76" height="{height}" fill="url(#shine-{kind})">'
+        f'<animate attributeName="x" values="-80;{width + 40};{width + 40}" keyTimes="0;0.35;1" dur="4.8s" begin="{shimmer_delay}" repeatCount="indefinite"/>'
+        "</rect></g>"
+        + glyph
+        + text(50, 29, caption, 12.5, t["text"], mono=True, weight=700, spacing=1.4)
+        + f'<text x="{width - 20}" y="29" font-size="15" fill="{col}" class="sans btn-arrow" text-anchor="end">↗</text>'
+        "</g></svg>"
+    )
+
+
+def card_about(p: dict, t: dict) -> str:
+    """Two-column narrative bio + live telemetry specs."""
+    parts = [
+        section_label(t, PAD, 46, "01 // WHO IS ADHITYA?", "mint"),
+        text(RIGHT, 46, "RESUME · TELEMETRY", 11, t["muted"], mono=True, anchor="end", spacing=1.3),
+    ]
+    y = 88
+    for line in wrap(p["about"], 15.5, 496):
+        parts.append(text(PAD, y, line, 15.5, t["soft"]))
+        y += 25
+
+    y += 14
+    ethos_lines = wrap(p["ethos"], 13.5, 462)
+    box_h = 24 + len(ethos_lines) * 20
+    parts.append(
+        f'<rect x="{PAD}" y="{y}" width="496" height="{box_h}" rx="11" fill="{t["panel"]}" stroke="{t["border"]}"/>'
+        f'<rect x="{PAD}" y="{y + 8}" width="3.5" height="{box_h - 16}" rx="1.75" fill="{t["gold"]}"/>'
+    )
+    ey = y + 23
+    for line in ethos_lines:
+        parts.append(text(PAD + 16, ey, line, 13.5, t["text"], weight=600))
+        ey += 20
+    left_end = y + box_h
+
+    x0 = 582
+    ry = 88
+    dot_keys = ["mint", "violet", "gold", "coral"]
+    for idx, item in enumerate(p["now"]):
+        col = t[dot_keys[idx % len(dot_keys)]]
+        parts.append(f'<circle cx="{x0 + 4}" cy="{ry - 4}" r="3" fill="{col}"/>')
+        parts.append(text(x0 + 14, ry, item["label"], 11, col, mono=True, weight=700, spacing=1.3))
+        ry += 20
+        for line in wrap(item["value"], 14, RIGHT - x0):
+            parts.append(text(x0, ry, line, 14, t["text"]))
+            ry += 20
+        ry += 12
+    right_end = ry - 12
+
+    height = int(max(left_end, right_end) + 28)
+    parts.append(f'<path d="M554 74V{height - 28}" stroke="{t["border"]}"/>')
+    return document(t, height, "".join(parts), f"About {p['name']}: {p['about']}")
+
+
+def card_work(p: dict, t: dict) -> str:
+    """Hover-slide mission selector + synchronized live spotlight detail pane."""
+    height = 502
+    projects = p["projects"]
+    count = len(projects)
+    step = 4.2
+    accents = [t["mint"], t["violet"], t["gold"], t["coral"], t["mint"]]
+
+    parts = [
+        section_label(t, PAD, 46, "02 // FEATURED MISSIONS", "violet"),
+        text(RIGHT, 46, "CLICK LINKS BELOW FOR LIVE DEMOS & CODE ↗", 10.5, t["muted"], mono=True, anchor="end", spacing=1.1),
+    ]
+
+    # Left: 5 stacked cards that sequentially glide right and illuminate like hover focus
+    card_w = 468
+    card_h = 66
+    gap = 14
+    start_y = 78
+    for i, proj in enumerate(projects):
+        y = start_y + i * (card_h + gap)
+        col = accents[i % len(accents)]
+        first = " first" if i == 0 else ""
+        delay = cycle_delay(i, step)
+        tag_preview = " · ".join(proj["tags"][:3])
+        status_txt = "LIVE ↗" if proj.get("live") else "REPO ↗"
+
+        parts.append(
+            f'<g class="mslide" style="{delay}">'
+            f'<rect class="mcard" x="{PAD}" y="{y}" width="{card_w}" height="{card_h}" rx="13" fill="{t["panel"]}" stroke="{t["border"]}"/>'
+            f'<rect class="mhl{first}" style="{delay}" x="{PAD}" y="{y}" width="{card_w}" height="{card_h}" rx="13" fill="none" stroke="{col}" stroke-width="1.8"/>'
+            f'<rect class="mhl{first}" style="{delay}" x="{PAD + 1}" y="{y + 12}" width="3.5" height="{card_h - 24}" rx="1.75" fill="{col}"/>'
+            f'<rect x="{PAD + 16}" y="{y + 19}" width="28" height="28" rx="8" fill="{t["chip"]}" stroke="{t["chip_border"]}"/>'
+            + text(PAD + 30, y + 37, f"{i + 1:02d}", 11.5, col, mono=True, weight=700, anchor="middle")
+            + text(PAD + 56, y + 30, proj["name"], 17, t["text"], weight=700)
+            + text(PAD + 56, y + 49, tag_preview, 11.5, t["muted"], mono=True)
+            + text(PAD + card_w - 18, y + 37, status_txt, 11, col, mono=True, weight=600, anchor="end")
+            + "</g>"
+        )
+
+    parts.append(f'<path d="M536 74V{height - 30}" stroke="{t["border"]}"/>')
+
+    # Right: Synchronized Spotlight Detail Pane
+    x0 = 562
+    pane_w = RIGHT - x0
+
+    # Animated progress track for current card cycle
+    parts.append(f'<rect x="{x0}" y="82" width="{pane_w}" height="3" rx="1.5" fill="{t["empty"]}"/>')
+    parts.append(
+        f'<rect x="{x0}" y="82" width="0" height="3" rx="1.5" fill="{t["mint"]}">'
+        f'<animate attributeName="width" values="0;{pane_w}" dur="{step:.1f}s" repeatCount="indefinite"/>'
+        "</rect>"
+    )
+
+    for i, proj in enumerate(projects):
+        col = accents[i % len(accents)]
+        first = " first" if i == 0 else ""
+        group = [text(x0, 112, f"MISSION {i + 1:02d} / {count:02d}", 11.5, col, mono=True, weight=700, spacing=1.3)]
+        if proj.get("live"):
+            group.append(
+                f'<rect x="{RIGHT - 64}" y="96" width="64" height="22" rx="11" fill="{t["chip"]}" stroke="{col}" stroke-opacity="0.7"/>'
+                f'<circle cx="{RIGHT - 51}" cy="107" r="3.2" fill="{col}">'
+                '<animate attributeName="opacity" values="1;0.3;1" dur="1.6s" repeatCount="indefinite"/></circle>'
+                + text(RIGHT - 12, 111, "LIVE", 10.5, col, mono=True, weight=700, anchor="end")
+            )
+        group.append(text(x0, 152, proj["name"], 26, t["text"], weight=700))
+
+        # Metric highlight banner
+        metric_y = 166
+        group.append(
+            f'<rect x="{x0}" y="{metric_y}" width="{pane_w}" height="28" rx="8" fill="{t["panel"]}" stroke="{t["border"]}"/>'
+            + text(x0 + 12, metric_y + 18, proj["metric"], 10.5, col, mono=True, weight=600)
+        )
+
+        y = 218
+        for line in wrap(proj["summary"], 14, pane_w):
+            group.append(text(x0, y, line, 14, t["soft"]))
+            y += 22
+
+        # Tag chips
+        ty = y + 10
+        tx = x0
+        for tag in proj["tags"]:
+            pill = width_of(tag, 11, mono=True) + 20
+            if tx + pill > RIGHT:
+                tx = x0
+                ty += 31
+            group.append(
+                f'<rect x="{tx:.1f}" y="{ty:.1f}" width="{pill:.1f}" height="24" rx="12" '
+                f'fill="{t["chip"]}" stroke="{t["chip_border"]}"/>'
+                + text(tx + pill / 2, ty + 16, tag, 11, t["soft"], mono=True, anchor="middle")
+            )
+            tx += pill + 8
+
+        cta = "LIVE DEMO + SOURCE ON GITHUB ↗" if proj.get("live") else "EXPLORE SOURCE ON GITHUB ↗"
+        group.append(text(x0, height - 38, cta, 11.5, col, mono=True, weight=700, spacing=1.2))
+        parts.append(f'<g class="panel{first}" style="{cycle_delay(i, step)}">{"".join(group)}</g>')
+
+    active_pct = 100 / count
+    css = (
+        cycle_css("panel", count, step)
+        + cycle_css("mhl", count, step)
+        + f"@keyframes mslide{{0%{{transform:translateX(0)}}2.5%{{transform:translateX(14px)}}"
+        f"{active_pct - 2.5:.2f}%{{transform:translateX(14px)}}{active_pct:.2f}%{{transform:translateX(0)}}"
+        f"100%{{transform:translateX(0)}}}}"
+        f".mslide{{animation:mslide {count * step:.1f}s infinite;transition:transform 0.25s ease}}"
+        f".mslide:hover{{transform:translateX(14px)}}"
+        "@media (prefers-reduced-motion:reduce){.mslide{animation:none}}"
+    )
+    names = ", ".join(pr["name"] for pr in projects)
+    return document(t, height, "".join(parts), f"Featured projects: {names}", css)
+
+
+def card_stage(p: dict, t: dict) -> str:
+    """2x2 bento grid highlighting WebSummit, NIRAL Win, Agentic AI Research, and Debate/MC."""
+    height = 316
+    parts = [
+        section_label(t, PAD, 46, "03 // STAGE, AWARDS & BEYOND CODE", "gold"),
+        text(RIGHT, 46, "PITCH · RESEARCH · DEBATE · THEATRE", 11, t["muted"], mono=True, anchor="end", spacing=1.2),
+    ]
+    tile_w = (WIDTH - PAD * 2 - 16) / 2
+    tile_h = 104
+    for i, item in enumerate(p["stage"]):
+        col_i, row_i = i % 2, i // 2
+        x = PAD + col_i * (tile_w + 16)
+        y = 74 + row_i * (tile_h + 14)
+        col = t[item["accent"]]
+
+        parts.append(
+            f'<g class="stcard">'
+            f'<rect x="{x:.1f}" y="{y}" width="{tile_w:.1f}" height="{tile_h}" rx="14" fill="{t["panel"]}" stroke="{t["border"]}"/>'
+            f'<rect x="{x + 1:.1f}" y="{y + 14}" width="3.5" height="{tile_h - 28}" rx="1.75" fill="{col}"/>'
+            + text(x + 18, y + 25, item["kicker"], 10.5, col, mono=True, weight=700, spacing=1.3)
+            + text(x + 18, y + 48, item["title"], 18, t["text"], weight=700)
+        )
+        dy = y + 69
+        for line in wrap(item["detail"], 12.5, tile_w - 42):
+            parts.append(text(x + 18, dy, line, 12.5, t["soft"]))
+            dy += 17
+
+        # Distinct tiny ambient animation per bento card
+        ix, iy = x + tile_w - 28, y + 28
+        if i == 0:
+            # Broadcast ripples (WebSummit)
+            parts.append(
+                f'<circle cx="{ix}" cy="{iy}" r="4" fill="{col}"/>'
+                f'<circle cx="{ix}" cy="{iy}" r="5" fill="none" stroke="{col}">'
+                '<animate attributeName="r" values="5;14" dur="2.4s" repeatCount="indefinite"/>'
+                '<animate attributeName="opacity" values="0.8;0" dur="2.4s" repeatCount="indefinite"/></circle>'
+            )
+        elif i == 1:
+            # Rotating trophy star (NIRAL)
+            star = f"M{ix} {iy - 9} L{ix + 2.5} {iy - 2.5} L{ix + 9} {iy} L{ix + 2.5} {iy + 2.5} L{ix} {iy + 9} L{ix - 2.5} {iy + 2.5} L{ix - 9} {iy} L{ix - 2.5} {iy - 2.5}Z"
+            parts.append(
+                f'<path d="{star}" fill="{col}">'
+                f'<animateTransform attributeName="transform" type="rotate" from="0 {ix} {iy}" to="360 {ix} {iy}" dur="12s" repeatCount="indefinite"/>'
+                "</path>"
+            )
+        elif i == 2:
+            # Orbiting research node
+            parts.append(f'<circle cx="{ix}" cy="{iy}" r="10" fill="none" stroke="{col}" stroke-opacity="0.4"/>')
+            parts.append(
+                f'<circle cx="{ix + 10}" cy="{iy}" r="3" fill="{col}">'
+                f'<animateTransform attributeName="transform" type="rotate" from="0 {ix} {iy}" to="360 {ix} {iy}" dur="4s" repeatCount="indefinite"/>'
+                "</circle>"
+            )
+        else:
+            # Dancing mini stage voice equalizer
+            for b in range(4):
+                bx = ix - 9 + b * 5
+                parts.append(
+                    f'<rect x="{bx}" y="{iy - 2}" width="3" height="6" rx="1.5" fill="{col}">'
+                    f'<animate attributeName="height" values="4;14;4" dur="{0.9 + b * 0.2:.1f}s" repeatCount="indefinite"/>'
+                    f'<animate attributeName="y" values="{iy + 2};{iy - 8};{iy + 2}" dur="{0.9 + b * 0.2:.1f}s" repeatCount="indefinite"/>'
+                    "</rect>"
+                )
+        parts.append("</g>")
+
+    css = ".stcard{transition:transform 0.2s ease}.stcard:hover{transform:translateY(-3px)}"
+    titles = "; ".join(f"{item['title']}: {item['detail']}" for item in p["stage"])
+    return document(t, height, "".join(parts), f"Stage, awards and leadership: {titles}", css)
+
+
+def card_stack(p: dict, t: dict, icons: dict[str, str | None]) -> str:
+    """4x6 symmetrical tech stack grid with subtle breathing tiles & domain pills."""
+    parts = [section_label(t, PAD, 46, "04 // TOOLKIT & SUPERPOWERS", "mint")]
+    tile = 54
+    x0 = 186
+    cols = 6
+    gap = (RIGHT - x0 - cols * tile) / (cols - 1)
+    row_colors = [t["mint"], t["violet"], t["gold"], t["coral"]]
+    y = 78
+
+    for r_idx, group in enumerate(p["stack"]):
+        col = row_colors[r_idx % len(row_colors)]
+        parts.append(text(PAD, y + 32, group["group"], 11, col, mono=True, weight=700, spacing=1.3))
+        for j, item in enumerate(group["items"]):
+            x = x0 + j * (tile + gap)
+            delay = (r_idx * 0.35 + j * 0.2) % 3.6
+            parts.append(
+                f'<g class="stile">'
+                f'<rect x="{x:.1f}" y="{y}" width="{tile}" height="{tile}" rx="14" fill="{t["chip"]}" stroke="{t["chip_border"]}"/>'
+                f'<rect x="{x:.1f}" y="{y}" width="{tile}" height="{tile}" rx="14" fill="none" stroke="{col}" stroke-opacity="0">'
+                f'<animate attributeName="stroke-opacity" values="0;0.55;0" dur="4.2s" begin="{delay:.2f}s" repeatCount="indefinite"/>'
+                "</rect>"
+            )
+            path = icons.get(item["icon"]) if item["icon"] else None
+            if path:
+                scale = 25 / 24
+                parts.append(
+                    f'<path transform="translate({x + 14.5:.1f} {y + 14.5}) scale({scale:.4f})" d="{path}" fill="{col}"/>'
+                )
+            else:
+                parts.append(
+                    text(x + tile / 2, y + tile / 2 + 5, item["name"][:3].upper(), 13, col, mono=True, weight=700, anchor="middle")
+                )
+            parts.append(text(x + tile / 2, y + tile + 17, item["name"], 11, t["muted"], anchor="middle"))
+            parts.append("</g>")
+        y += tile + 42
+
+    y += 4
+    parts.append(f'<path d="M{PAD} {y}H{RIGHT}" stroke="{t["border"]}"/>')
+    y += 28
+    parts.append(text(PAD, y + 4, "DOMAINS", 11, t["muted"], mono=True, weight=700, spacing=1.3))
+    x = x0
+    row_y = y - 14
+    for d_idx, domain in enumerate(p["domains"]):
+        pill = width_of(domain, 12) + 32
+        if x + pill > RIGHT:
+            x = x0
+            row_y += 36
+        d_col = row_colors[d_idx % len(row_colors)]
+        parts.append(
+            f'<rect x="{x:.1f}" y="{row_y:.1f}" width="{pill:.1f}" height="27" rx="13.5" '
+            f'fill="{t["chip"]}" stroke="{t["chip_border"]}"/>'
+            f'<circle cx="{x + 13:.1f}" cy="{row_y + 13.5:.1f}" r="2.5" fill="{d_col}"/>'
+            + text(x + 19 + (pill - 19) / 2, row_y + 17.5, domain, 12, t["soft"], anchor="middle")
+        )
+        x += pill + 8
+
+    height = int(row_y + 27 + PAD)
+    css = ".stile{transition:transform 0.2s ease}.stile:hover{transform:translateY(-3px)}"
+    names = ", ".join(item["name"] for group in p["stack"] for item in group["items"])
+    return document(t, height, "".join(parts), f"Tech stack: {names}", css)
+
+
+def card_activity(p: dict, t: dict, days: list[tuple[str, int]], stats: dict) -> str:
+    """Isometric 3D contribution skyline with glowing peak tower & live stats."""
+    height = 436
+    first_day = dt.date.fromisoformat(days[0][0])
+    start = first_day - dt.timedelta(days=(first_day.weekday() + 1) % 7)
+    cells = []
+    for iso, count in days:
+        offset = (dt.date.fromisoformat(iso) - start).days
+        cells.append((offset // 7, offset % 7, count, iso))
+
+    week_axis = (1.0, 0.46)
+    day_axis = (-0.82, 0.42)
+    tallest = 9.0
+    max_count = max(count for *_, count, _ in cells) or 1
+    nonzero = sorted(count for *_, count, _ in cells if count)
+
+    def level_color(count: int) -> str:
+        if count == stats["peak"] and count > 0:
+            return t["peak"]
+        rank = sum(1 for value in nonzero if value < count) / max(1, len(nonzero))
+        return t["levels"][min(3, int(rank * 4))]
+
+    def project(x: float, y: float, h: float) -> tuple[float, float]:
+        return (x * week_axis[0] + y * day_axis[0], x * week_axis[1] + y * day_axis[1] - h)
+
+    prisms = []
+    for wx, wy, count, iso in cells:
+        h = 0.18 + tallest * (count / max_count) ** 0.55 if count else 0.18
+        prisms.append((wx, wy, h, count, iso))
+
+    gap = 0.14
+    points = []
+    for wx, wy, h, *_ in prisms:
+        for px, py in ((wx + gap, wy + gap), (wx + 1 - gap, wy + 1 - gap), (wx + 1 - gap, wy + gap), (wx + gap, wy + 1 - gap)):
+            points.append(project(px, py, 0))
+            points.append(project(px, py, h))
+
+    min_x, max_x = min(x for x, _ in points), max(x for x, _ in points)
+    min_y, max_y = min(y for _, y in points), max(y for _, y in points)
+    box = (PAD + 4, 72, 560, 368)
+    scale = min((box[2] - box[0]) / (max_x - min_x), (box[3] - box[1]) / (max_y - min_y))
+    off_x = box[0] + ((box[2] - box[0]) - (max_x - min_x) * scale) / 2 - min_x * scale
+    off_y = box[1] + ((box[3] - box[1]) - (max_y - min_y) * scale) / 2 - min_y * scale
+
+    def screen(x: float, y: float, h: float) -> str:
+        sx, sy = project(x, y, h)
+        return f"{sx * scale + off_x:.1f},{sy * scale + off_y:.1f}"
+
+    parts = [section_label(t, PAD, 46, "05 // 3D CONTRIBUTION SKYLINE", "mint")]
+    order = sorted(prisms, key=lambda prism: (prism[0] * week_axis[1] + prism[1] * day_axis[1], prism[0]))
+    for wx, wy, h, count, iso in order:
+        x1, x2, y1, y2 = wx + gap, wx + 1 - gap, wy + gap, wy + 1 - gap
+        top = level_color(count) if count else t["empty"]
+        right_face = f"{screen(x2, y1, h)} {screen(x2, y2, h)} {screen(x2, y2, 0)} {screen(x2, y1, 0)}"
+        left_face = f"{screen(x1, y2, h)} {screen(x2, y2, h)} {screen(x2, y2, 0)} {screen(x1, y2, 0)}"
+        top_face = f"{screen(x1, y1, h)} {screen(x2, y1, h)} {screen(x2, y2, h)} {screen(x1, y2, h)}"
+        is_peak = count > 0 and count == stats["peak"]
+        pulse = (
+            '<animate attributeName="opacity" values="1;0.68;1" dur="2.2s" repeatCount="indefinite"/>'
+            if is_peak
+            else ""
+        )
+        parts.append(f'<polygon points="{right_face}" fill="{shade(top, t["shade_right"])}"/>')
+        parts.append(f'<polygon points="{left_face}" fill="{shade(top, t["shade_left"])}"/>')
+        parts.append(f'<polygon points="{top_face}" fill="{top}">{pulse}</polygon>')
+
+    x0 = 602
+    parts.append(f'<path d="M578 72V360" stroke="{t["border"]}"/>')
+    parts.append(section_label(t, x0, 82, "LAST 12 MONTHS", "gold"))
+
+    def stat(y: int, caption: str, value: str, suffix: str) -> list[str]:
+        out = [text(x0, y, caption, 11, t["muted"], mono=True, weight=600, spacing=1.3)]
+        out.append(text(x0, y + 38, value, 34, t["text"], weight=700))
+        if suffix:
+            out.append(text(x0 + figure_width(value, 34) + 14, y + 38, suffix, 13.5, t["muted"]))
+        return out
+
+    parts += stat(122, "CONTRIBUTIONS", f"{stats['total']:,}", f"{stats['active']} active days")
+    parts += stat(200, "STREAK  CURRENT / BEST", f"{stats['current']} / {stats['best']}", "days")
+    peak_label = f"on {pretty_date(stats['peak_date'])}" if stats["peak"] else "no activity yet"
+    parts += stat(278, "PEAK DAY", str(stats["peak"]), peak_label)
+    parts.append(text(x0, 356, "AVG / DAY", 11, t["muted"], mono=True, weight=600, spacing=1.3))
+    parts.append(text(x0 + 102, 356, f"{stats['avg']:.2f}", 14, t["mint"], mono=True, weight=700))
+
+    parts.append(text(PAD, 392, f"@{p['login'].upper()}", 14.5, t["text"], weight=700, spacing=0.6))
+    parts.append(text(PAD, 416, "less", 11, t["muted"], mono=True))
+    for i, color in enumerate(t["levels"] + [t["peak"]]):
+        parts.append(f'<rect x="{PAD + 38 + i * 15}" y="406" width="11" height="11" rx="2" fill="{color}"/>')
+    parts.append(text(PAD + 38 + 5 * 15 + 4, 416, "more", 11, t["muted"], mono=True))
+    span = f"{pretty_date(stats['start'])} → {pretty_date(stats['end'])}"
+    parts.append(text(RIGHT, 416, span, 11, t["muted"], mono=True, anchor="end"))
+
+    title = (
+        f"{stats['total']} contributions in the last 12 months across {stats['active']} active days; "
+        f"current streak {stats['current']} days, best {stats['best']}"
+    )
+    return document(t, height, "".join(parts), title)
+
+
+def card_languages(p: dict, t: dict, shares: list[tuple[str, float]], numbers: list[tuple[str, int]]) -> str:
+    """Animated orbital language donut + bars + 4-tile GitHub scorecard."""
+    height = 418
+    major = [(name, s) for name, s in shares if s >= 0.001]
+    shown = major[:6]
+    shown_names = {name for name, _ in shown}
+    rest = sum(s for name, s in shares if name not in shown_names)
+    if rest > 0:
+        shown.append(("Other", rest))
+
+    parts = [section_label(t, PAD, 46, "06 // CODE DNA & REPO TELEMETRY", "violet")]
+    cx, cy, outer, inner = 196, 224, 126, 88
+    angle = -math.pi / 2
+    gap = 0.016 if len(shown) > 1 else 0
+
+    parts.append("<g>")
+    for i, (_, share) in enumerate(shown):
+        sweep = share * 2 * math.pi
+        a0, a1 = angle + gap / 2, angle + max(sweep - gap / 2, gap)
+        large = 1 if a1 - a0 > math.pi else 0
+        ox0, oy0 = cx + outer * math.cos(a0), cy + outer * math.sin(a0)
+        ox1, oy1 = cx + outer * math.cos(a1), cy + outer * math.sin(a1)
+        ix1, iy1 = cx + inner * math.cos(a1), cy + inner * math.sin(a1)
+        ix0, iy0 = cx + inner * math.cos(a0), cy + inner * math.sin(a0)
+        parts.append(
+            f'<path d="M{ox0:.1f} {oy0:.1f}A{outer} {outer} 0 {large} 1 {ox1:.1f} {oy1:.1f}'
+            f'L{ix1:.1f} {iy1:.1f}A{inner} {inner} 0 {large} 0 {ix0:.1f} {iy0:.1f}Z" '
+            f'fill="{t["slices"][i % len(t["slices"])]}"/>'
+        )
+        angle += sweep
+    parts.append(
+        f'<animateTransform attributeName="transform" type="rotate" from="0 {cx} {cy}" to="360 {cx} {cy}" dur="64s" repeatCount="indefinite"/>'
+        "</g>"
+    )
+    parts.append(
+        f'<circle cx="{cx}" cy="{cy}" r="{inner - 10}" fill="none" stroke="{t["border"]}" stroke-dasharray="3 6">'
+        f'<animateTransform attributeName="transform" type="rotate" from="360 {cx} {cy}" to="0 {cx} {cy}" dur="32s" repeatCount="indefinite"/>'
+        "</circle>"
+    )
+    parts.append(text(cx, cy + 10, str(len(shares)), 46, t["text"], weight=700, anchor="middle"))
+    parts.append(text(cx, cy + 36, "languages", 14, t["muted"], anchor="middle"))
+
+    x0 = 392
+    bar_x, bar_w = 560, 232
+    top_share = shown[0][1] if shown else 1
+    parts.append(
+        "<defs>"
+        f'<linearGradient id="barPulse" x1="0" x2="1">'
+        f'<stop offset="0" stop-color="{t["shimmer"]}" stop-opacity="0"/>'
+        f'<stop offset="0.5" stop-color="{t["shimmer"]}" stop-opacity="0.35"/>'
+        f'<stop offset="1" stop-color="{t["shimmer"]}" stop-opacity="0"/>'
+        "</linearGradient>"
+        "</defs>"
+    )
+    for i, (name, share) in enumerate(shown):
+        y = 92 + i * 29
+        color = t["slices"][i % len(t["slices"])]
+        w = max(4.0, bar_w * share / top_share)
+        parts.append(f'<rect x="{x0}" y="{y - 10}" width="11" height="11" rx="3" fill="{color}"/>')
+        parts.append(text(x0 + 22, y, name, 14, t["text"], weight=600))
+        parts.append(f'<rect x="{bar_x}" y="{y - 7}" width="{bar_w}" height="6" rx="3" fill="{t["empty"]}"/>')
+        parts.append(f'<rect x="{bar_x}" y="{y - 7}" width="{w:.1f}" height="6" rx="3" fill="{color}"/>')
+        if w > 18:
+            parts.append(
+                f'<clipPath id="clip-bar-{i}"><rect x="{bar_x}" y="{y - 7}" width="{w:.1f}" height="6" rx="3"/></clipPath>'
+                f'<g clip-path="url(#clip-bar-{i})">'
+                f'<rect x="{bar_x - 36}" y="{y - 7}" width="36" height="6" fill="url(#barPulse)">'
+                f'<animate attributeName="x" values="{bar_x - 36};{bar_x + w:.1f};{bar_x + w:.1f}" keyTimes="0;0.45;1" dur="4.2s" begin="{i * 0.35:.2f}s" repeatCount="indefinite"/>'
+                "</rect></g>"
+            )
+        pct = "<0.1%" if share < 0.001 else (f"{share * 100:.1f}%" if share < 0.1 else f"{share * 100:.0f}%")
+        parts.append(text(RIGHT, y, pct, 12, t["muted"], mono=True, anchor="end"))
+
+    parts.append(text(x0, 318, f"BY THE NUMBERS · @{p['login'].upper()}", 11, t["muted"], mono=True, weight=600, spacing=1.3))
+    tile_gap = 12
+    tile_w = (RIGHT - x0 - tile_gap * 3) / 4
+    num_colors = [t["mint"], t["gold"], t["violet"], t["coral"]]
+    for i, (caption, value) in enumerate(numbers):
+        x = x0 + i * (tile_w + tile_gap)
+        col = num_colors[i % len(num_colors)]
+        parts.append(
+            f'<rect x="{x:.1f}" y="332" width="{tile_w:.1f}" height="58" rx="10" fill="{t["panel"]}" stroke="{t["border"]}"/>'
+            f'<rect x="{x + 12:.1f}" y="332" width="22" height="2.5" rx="1.25" fill="{col}"/>'
+        )
+        parts.append(text(x + 14, 360, f"{value:,}", 21, t["text"], weight=700))
+        parts.append(text(x + 14, 379, caption, 9.5, t["muted"], mono=True, spacing=1.0))
+
+    top = ", ".join(f"{name} {share * 100:.0f}%" for name, share in shown[:4])
+    return document(t, height, "".join(parts), f"{len(shares)} languages across public repositories: {top}")
+
+
+# --------------------------------------------------------------------------
+# Entry point
+# --------------------------------------------------------------------------
+
+
+def render_all(profile: dict, user: dict, icons: dict[str, str | None]) -> dict[str, str]:
+    """Build all dark and light SVG card payloads keyed by filename."""
+    days = [
+        (day["date"], day["contributionCount"])
+        for week in user["contributionsCollection"]["contributionCalendar"]["weeks"]
+        for day in week["contributionDays"]
+    ]
+    stats = activity_stats(days)
+    repos = user["repositories"]["nodes"]
+    shares = language_shares(repos)
+    numbers = [
+        ("PUBLIC REPOS", user["repositories"]["totalCount"]),
+        ("12M COMMITS", user["contributionsCollection"]["totalCommitContributions"]),
+        ("STARS", sum(repo["stargazerCount"] for repo in repos)),
+        ("FOLLOWERS", user["followers"]["totalCount"]),
+    ]
+
+    output: dict[str, str] = {}
+    for theme_name, theme in THEMES.items():
+        cards = {
+            "hero": card_hero(profile, theme),
+            "about": card_about(profile, theme),
+            "work": card_work(profile, theme),
+            "stage": card_stage(profile, theme),
+            "stack": card_stack(profile, theme, icons),
+            "activity": card_activity(profile, theme, days, stats),
+            "languages": card_languages(profile, theme, shares, numbers),
+            "btn-dresume": card_button(theme, "dresume"),
+            "btn-email": card_button(theme, "email"),
+            "btn-github": card_button(theme, "github"),
+        }
+        for name, svg in cards.items():
+            output[f"{name}-{theme_name}.svg"] = svg
+    return output
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--out", default="dist", help="directory to write SVG cards into")
+    parser.add_argument("--data", default=str(ROOT / "data" / "profile.json"))
+    args = parser.parse_args()
+
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if not token:
+        sys.exit("GITHUB_TOKEN (or GH_TOKEN) is required to read live GitHub data")
+
+    profile = json.loads(Path(args.data).read_text(encoding="utf-8"))
+    user = fetch_github(token, profile["login"])
+    slugs = {item["icon"] for group in profile["stack"] for item in group["items"] if item["icon"]}
+    icons = {slug: fetch_icon(slug) for slug in sorted(slugs)}
+    rendered = render_all(profile, user, icons)
+
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    for filename, svg in rendered.items():
+        (out / filename).write_text(svg, encoding="utf-8")
+
+    print(f"rendered {len(rendered)} SVG cards into {out}")
+
+
+if __name__ == "__main__":
+    main()
