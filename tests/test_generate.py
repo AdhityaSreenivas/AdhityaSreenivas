@@ -66,14 +66,26 @@ class GenerateCardsTests(unittest.TestCase):
 
     def test_all_svgs_parse_as_valid_xml(self) -> None:
         rendered = generate.render_all(self.profile, self.sample_user, self.icons)
-        self.assertEqual(len(rendered), 20)
-        for filename, svg in rendered.items():
+        svg_files = {k: v for k, v in rendered.items() if k.endswith(".svg")}
+        self.assertEqual(len(svg_files), 22)
+        self.assertIn("index.html", rendered)
+        self.assertIn("SIGNAL LIVE", rendered["index.html"])
+        for filename, svg in svg_files.items():
             root = ET.fromstring(svg)
             self.assertTrue(root.tag.endswith("svg"), msg=f"{filename} root tag is {root.tag}")
             width = float(root.attrib["width"])
             height = float(root.attrib["height"])
             self.assertGreater(width, 0)
             self.assertGreater(height, 0)
+
+    def test_work_card_clock_locked(self) -> None:
+        svg = generate.card_work(self.profile, generate.THEMES["dark"])
+        # All panel, highlight, slide, and progress-bar classes must share exact 21.00s cycle.
+        self.assertIn("21.00s ease-in-out infinite", svg)
+        self.assertIn("21.00s linear infinite", svg)
+        self.assertIn('class="pbar0" style="animation-delay:0.00s"', svg)
+        self.assertIn('class="pbarN" style="animation-delay:4.20s"', svg)
+        self.assertIn('class="panelN" style="animation-delay:4.20s"', svg)
 
     def test_project_metrics_fit_detail_pane(self) -> None:
         pane_inner_width = generate.RIGHT - 562 - 24
@@ -91,8 +103,9 @@ class GenerateCardsTests(unittest.TestCase):
             for day in week["contributionDays"]:
                 day["contributionCount"] = 0
         rendered = generate.render_all(self.profile, zero_user, {})
-        for svg in rendered.values():
-            ET.fromstring(svg)
+        for name, content in rendered.items():
+            if name.endswith(".svg"):
+                ET.fromstring(content)
 
 
 if __name__ == "__main__":

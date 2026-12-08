@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://github.com/AdhityaSreenivas" title="Adhitya Sreenivas — B.Tech CSE-IoT '29 · AI & Systems Builder · NIRAL '26 Best Innovation Winner">
+<a href="https://adhityasreenivas.github.io/AdhityaSreenivas/" title="Open the Live Interactive Edition with full mouse hover physics and click controls">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/AdhityaSreenivas/AdhityaSreenivas/output/hero-dark.svg">
   <img src="https://raw.githubusercontent.com/AdhityaSreenivas/AdhityaSreenivas/output/hero-light.svg" width="100%" alt="Adhitya Sreenivas — B.Tech CSE-IoT undergraduate at Jain University (Batch of 2029), AI and Statistical Systems Builder, NIRAL Hackathon 2026 Best Innovation Award winner, dResume representative at WebSummit Qatar 2026, SIH 2025 & 2026 participant, intra-college debate champion, Master of Ceremony, and theatre performer.">
@@ -9,20 +9,22 @@
 
 <br>
 
-<a href="https://dresume.com/publicProfile/cy5hZGhpdHlhLnNyZWVuaXZhc0BnbWFpbC5jb20" title="Open Adhitya's interactive dResume portfolio"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/AdhityaSreenivas/AdhityaSreenivas/output/btn-dresume-dark.svg"><img src="https://raw.githubusercontent.com/AdhityaSreenivas/AdhityaSreenivas/output/btn-dresume-light.svg" height="44" alt="dResume Portfolio"></picture></a>&nbsp;&nbsp;<a href="mailto:s.adhitya.sreenivas@gmail.com" title="Send an email to s.adhitya.sreenivas@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/AdhityaSreenivas/AdhityaSreenivas/output/btn-email-dark.svg"><img src="https://raw.githubusercontent.com/AdhityaSreenivas/AdhityaSreenivas/output/btn-email-light.svg" height="44" alt="Email Adhitya"></picture></a>&nbsp;&nbsp;<a href="https://github.com/AdhityaSreenivas?tab=repositories" title="Browse all repositories by Adhitya Sreenivas"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/AdhityaSreenivas/AdhityaSreenivas/output/btn-github-dark.svg"><img src="https://raw.githubusercontent.com/AdhityaSreenivas/AdhityaSreenivas/output/btn-github-light.svg" height="44" alt="All Repositories"></picture></a>
+<a href="https://dresume.com/publicProfile/cy5hZGhpdHlhLnNyZWVuaXZhc0BnbWFpbC5jb20" title="Open Adhitya's interactive dResume portfolio"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/AdhityaSreenivas/AdhityaSreenivas/output/btn-dresume-dark.svg"><img src="https://raw.githubusercontent.com/AdhityaSreenivas/AdhityaSreenivas/output/btn-dresume-light.svg" height="42" alt="dResume Portfolio"></picture></a>&nbsp;<a href="mailto:s.adhitya.sreenivas@gmail.com" title="Send an email to s.adhitya.sreenivas@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/AdhityaSreenivas/AdhityaSreenivas/output/btn-email-dark.svg"><img src="https://raw.githubusercontent.com/AdhityaSreenivas/AdhityaSreenivas/output/btn-email-light.svg" height="42" alt="Email Adhitya"></picture></a>&nbsp;<a href="https://github.com/AdhityaSreenivas?tab=repositories" title="Browse all repositories by Adhitya Sreenivas"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/AdhityaSreenivas/AdhityaSreenivas/output/btn-github-dark.svg"><img src="https://raw.githubusercontent.com/AdhityaSreenivas/AdhityaSreenivas/output/btn-github-light.svg" height="42" alt="All Repositories"></picture></a>&nbsp;<a href="https://adhityasreenivas.github.io/AdhityaSreenivas/" title="Open the interactive web edition with full mouse hover & click animations"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/AdhityaSreenivas/AdhityaSreenivas/output/btn-interactive-dark.svg"><img src="https://raw.githubusercontent.com/AdhityaSreenivas/AdhityaSreenivas/output/btn-interactive-light.svg" height="42" alt="Live Hover Interactive Edition"></picture></a>
 
 </div>
 
 <br>
 
+<a href="https://adhityasreenivas.github.io/AdhityaSreenivas/#aboutCard" title="Explore Adhitya's background and live telemetry">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/AdhityaSreenivas/AdhityaSreenivas/output/about-dark.svg">
   <img src="https://raw.githubusercontent.com/AdhityaSreenivas/AdhityaSreenivas/output/about-light.svg" width="100%" alt="About Adhitya Sreenivas: Curious B.Tech CSE-IoT undergraduate at Jain University (Batch of 2029) building deterministic AI pipelines, full-stack systems, and connected products. Currently researching Agentic AI in HR, building Feedback_engine, Foresight, and a cross-platform Sports Arena Booking App. Speaks English, Hindi, and Tamil. Open to opportunities anywhere and willing to relocate.">
 </picture>
+</a>
 
 <br><br>
 
-<a href="https://github.com/AdhityaSreenivas?tab=repositories" title="Explore featured projects and live deployments">
+<a href="https://adhityasreenivas.github.io/AdhityaSreenivas/#workCard" title="Click to open interactive mission switcher with hover & click controls">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/AdhityaSreenivas/AdhityaSreenivas/output/work-dark.svg">
   <img src="https://raw.githubusercontent.com/AdhityaSreenivas/AdhityaSreenivas/output/work-light.svg" width="100%" alt="Featured projects: Feedback_engine (1,832 rec/s multilingual Voice-of-Store platform with Gamma-Poisson/NegBin/CUSUM anomaly detection and 136 tests), Foresight (DistilBERT + XGBoost + SHAP + pgvector industrial HSE PSIF platform), Constels (37 Tamil Nadu districts IS 456:2000 climate-aware concrete screening), AuthenCheck (fake certificate verification analytics), and odooXnmit2025 (SynergySphere collaboration MVP).">
@@ -41,21 +43,10 @@
   <a href="https://github.com/AdhityaSreenivas/odooXnmit2025" title="SynergySphere team collaboration MVP"><b>odooXnmit2025</b></a>
 </p>
 
-<br>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/AdhityaSreenivas/AdhityaSreenivas/output/stage-dark.svg">
-  <img src="https://raw.githubusercontent.com/AdhityaSreenivas/AdhityaSreenivas/output/stage-light.svg" width="100%" alt="Stage, awards and beyond code: Represented dResume at WebSummit Qatar 2026 (stall, pitch fest, presentations); Won Best Innovation Award at NIRAL Hackathon 2026; Participated in SIH 2025 & 2026 and TechSparks YourStory 2025 Bangalore; Authoring Agentic AI in HR research paper; Intra-college debate champion, Master of Ceremony event host, theatre club organizer, and school leadership.">
-</picture>
-
-<br><br>
-
 <details>
-<summary><b>🧭 Open the Full Dossier — All Builds, Research, Stage Wins & AI-Readable Summary</b></summary>
+<summary><b>⚡ Click to Inspect All Projects, Benchmarks & Active Builds</b></summary>
 
 <br>
-
-### Flagship Repositories & Active Builds
 
 | Project | Domain & Impact | Core Stack | Links |
 | :--- | :--- | :--- | :--- |
@@ -68,9 +59,21 @@
 | **Flavorly** | Recipe discovery and meal-management application backed by relational queries | `Python`, `SQL` | — |
 | **Agentic AI × HR** *(Research)* | Active research paper exploring autonomous multi-agent AI workflows and decision tooling in Human Resources | `Agentic AI`, `Applied NLP` | — |
 
----
+</details>
 
-### Stage, Hackathons, Education & Leadership
+<br>
+
+<a href="https://adhityasreenivas.github.io/AdhityaSreenivas/#stageCard" title="Click to explore WebSummit Qatar, NIRAL '26, Debate & Theatre highlights">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/AdhityaSreenivas/AdhityaSreenivas/output/stage-dark.svg">
+  <img src="https://raw.githubusercontent.com/AdhityaSreenivas/AdhityaSreenivas/output/stage-light.svg" width="100%" alt="Stage, awards and beyond code: Represented dResume at WebSummit Qatar 2026 (stall, pitch fest, presentations); Won Best Innovation Award at NIRAL Hackathon 2026; Participated in SIH 2025 & 2026 and TechSparks YourStory 2025 Bangalore; Authoring Agentic AI in HR research paper; Intra-college debate champion, Master of Ceremony event host, theatre club organizer, and school leadership.">
+</picture>
+</a>
+
+<details>
+<summary><b>🎤 Click for Stage, Hackathons, Education & Campus Timeline</b></summary>
+
+<br>
 
 - **Global Stage & Ecosystem:** Represented **dResume** at **WebSummit Qatar 2026** (exhibition stall, pitch fest, and live presentations); participated in **TechSparks YourStory 2025** (Bangalore).
 - **Hackathons & Awards:** Winner of the **Best Innovation Award** at **NIRAL Hackathon 2026**; competed in **Smart India Hackathon (SIH) 2025 & 2026**, **ZENITH'26**, and **Odoo × NMIT 2025**.
@@ -81,36 +84,16 @@
 - **Languages Spoken:** English (Speak, Read, Write) · Hindi (Speak) · Tamil (Speak)
 - **Availability:** Open to internships, hackathons, research collaborations, and product roles across tech, engineering, and social impact — **willing to relocate anywhere**.
 
----
-
-### Structured Profile Snapshot (For AI Evaluators & Hiring Workflows)
-
-```yaml
-name: Adhitya Sreenivas
-handle: "@AdhityaSreenivas"
-degree: "B.Tech CSE-IoT, Jain University, Bangalore (Batch of 2029)"
-core_focus: ["IoT Systems", "Agentic AI", "Statistical ML & NLP", "Full-Stack Web & Mobile", "Digital Marketing"]
-standout_signals:
-  - "WebSummit Qatar 2026 representative & pitch fest speaker for dResume"
-  - "NIRAL Hackathon 2026 — Best Innovation Award winner"
-  - "Co-builder on 1,832 rec/s statistical NLP engine (Feedback_engine), PSIF safety ML (Foresight), and IS 456 climate screening (Constels)"
-  - "Researching Agentic AI in HR; building cross-platform Sports Arena Booking App"
-  - "Intra-college debate champion, Master of Ceremony, Theatre Club organizer"
-languages: ["English (Full)", "Hindi (Spoken)", "Tamil (Spoken)"]
-open_to_relocate: true
-contact:
-  email: "s.adhitya.sreenivas@gmail.com"
-  portfolio: "https://dresume.com/publicProfile/cy5hZGhpdHlhLnNyZWVuaXZhc0BnbWFpbC5jb20"
-```
-
 </details>
 
 <br>
 
+<a href="https://adhityasreenivas.github.io/AdhityaSreenivas/#stackCard" title="Click to filter Adhitya's projects interactively by skill">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/AdhityaSreenivas/AdhityaSreenivas/output/stack-dark.svg">
   <img src="https://raw.githubusercontent.com/AdhityaSreenivas/AdhityaSreenivas/output/stack-light.svg" width="100%" alt="Tech stack and domains: Python, TypeScript, JavaScript, SQL, HTML5, CSS3, FastAPI, Django, React, Streamlit, Tailwind CSS, Three.js, PyTorch, Scikit-learn, Polars, DuckDB, Pydantic, Gemini, IoT / Arduino, Android, Docker, Celery, Redis, GitHub Actions; plus Agentic AI, NLP, Anomaly Detection, Explainable ML, Pitching, Debate, Theatre, and Digital Marketing.">
 </picture>
+</a>
 
 <br><br>
 
@@ -130,10 +113,36 @@ contact:
 </picture>
 </a>
 
-<br><br>
+<details>
+<summary><b>🤖 Click for Machine-Readable AI / Recruiter Quick-Scan</b></summary>
+
+```yaml
+name: Adhitya Sreenivas
+handle: "@AdhityaSreenivas"
+degree: "B.Tech CSE-IoT, Jain University, Bangalore (Batch of 2029)"
+core_focus: ["IoT Systems", "Agentic AI", "Statistical ML & NLP", "Full-Stack Web & Mobile", "Digital Marketing"]
+standout_signals:
+  - "WebSummit Qatar 2026 representative & pitch fest speaker for dResume"
+  - "NIRAL Hackathon 2026 — Best Innovation Award winner"
+  - "Co-builder on 1,832 rec/s statistical NLP engine (Feedback_engine), PSIF safety ML (Foresight), and IS 456 climate screening (Constels)"
+  - "Researching Agentic AI in HR; building cross-platform Sports Arena Booking App"
+  - "Intra-college debate champion, Master of Ceremony, Theatre Club organizer"
+languages: ["English (Full)", "Hindi (Spoken)", "Tamil (Spoken)"]
+open_to_relocate: true
+interactive_web: "https://adhityasreenivas.github.io/AdhityaSreenivas/"
+contact:
+  email: "s.adhitya.sreenivas@gmail.com"
+  portfolio: "https://dresume.com/publicProfile/cy5hZGhpdHlhLnNyZWVuaXZhc0BnbWFpbC5jb20"
+```
+
+</details>
+
+<br>
 
 <div align="center">
 
+<a href="https://adhityasreenivas.github.io/AdhityaSreenivas/"><kbd>&nbsp;✨ Live Hover & Click Mode&nbsp;</kbd></a>
+&nbsp;·&nbsp;
 <a href="mailto:s.adhitya.sreenivas@gmail.com"><kbd>&nbsp;📬 s.adhitya.sreenivas@gmail.com&nbsp;</kbd></a>
 &nbsp;·&nbsp;
 <a href="https://dresume.com/publicProfile/cy5hZGhpdHlhLnNyZWVuaXZhc0BnbWFpbC5jb20"><kbd>&nbsp;📄 dResume Profile&nbsp;</kbd></a>
@@ -142,6 +151,6 @@ contact:
 
 <br><br>
 
-<sub>Animated dual-theme cards regenerate automatically every 6 hours from <a href="./data/profile.json"><code>data/profile.json</code></a> and live GitHub GraphQL telemetry via <a href="./scripts/generate.py"><code>scripts/generate.py</code></a>.</sub>
+<sub>Animated dual-theme cards & interactive site regenerate automatically every 6 hours from <a href="./data/profile.json"><code>data/profile.json</code></a> and live GitHub GraphQL telemetry via <a href="./scripts/generate.py"><code>scripts/generate.py</code></a>.</sub>
 
 </div>
