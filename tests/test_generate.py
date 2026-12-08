@@ -69,7 +69,7 @@ class GenerateCardsTests(unittest.TestCase):
         svg_files = {k: v for k, v in rendered.items() if k.endswith(".svg")}
         self.assertEqual(len(svg_files), 22)
         self.assertIn("index.html", rendered)
-        self.assertIn("THE ADHITYA DISPATCH", rendered["index.html"])
+        self.assertIn("SIGNAL LIVE", rendered["index.html"])
         for filename, svg in svg_files.items():
             root = ET.fromstring(svg)
             self.assertTrue(root.tag.endswith("svg"), msg=f"{filename} root tag is {root.tag}")
@@ -77,12 +77,6 @@ class GenerateCardsTests(unittest.TestCase):
             height = float(root.attrib["height"])
             self.assertGreater(width, 0)
             self.assertGreater(height, 0)
-
-    def test_wrap_drop_cap(self) -> None:
-        cap, narrow, wide = generate.wrap_drop_cap(self.profile["about"], 15, 434, 496, narrow_rows=2)
-        self.assertEqual(cap, "C")
-        self.assertEqual(len(narrow), 2)
-        self.assertGreater(len(wide), 0)
 
     def test_work_card_clock_locked(self) -> None:
         svg = generate.card_work(self.profile, generate.THEMES["dark"])

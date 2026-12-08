@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Render newsletter-styled light/dark SVG profile cards and interactive web edition.
-
-Palette: Ferrari Red, Warm Beige, Ink Black, Espresso Brown, Crisp White,
-Olive Green, and Deep Navy Blue.
+"""Render animated light/dark SVG profile cards and interactive web edition.
 
 Curated profile details come from data/profile.json; live activity and language
-metrics are fetched from the GitHub GraphQL API. Uses the Python standard library
-only so CI requires zero extra dependencies.
+metrics are fetched from the GitHub GraphQL API. Each card is emitted in both
+dark and light themes so README.md adapts via <picture> prefers-color-scheme,
+and an interactive HTML edition with full mouse hover & click animations is
+emitted alongside the SVGs for GitHub Pages.
+
+Uses the Python standard library only so CI requires zero extra dependencies.
 """
 
 from __future__ import annotations
@@ -30,64 +31,64 @@ WIDTH = 880
 PAD = 32
 RIGHT = WIDTH - PAD
 
-SERIF = "Georgia, 'Times New Roman', Times, serif"
 SANS = "'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif"
 MONO = "'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace"
 ICON_URL = "https://cdn.jsdelivr.net/npm/simple-icons@15/icons/{slug}.svg"
 
 SANS_ADVANCE = 0.53
-SERIF_ADVANCE = 0.55
 MONO_ADVANCE = 0.60
 FIGURE_ADVANCE = {" ": 0.28, "/": 0.38, ",": 0.28, ".": 0.28}
 
 THEMES = {
-    "light": {
-        "bg": "#F5EFE4",
-        "panel": "#FCF9F2",
-        "panel2": "#EAE0CC",
-        "border": "#CBB99D",
-        "ink_rule": "#2E2219",
-        "text": "#121110",
-        "soft": "#332820",
-        "muted": "#6D5A47",
-        "red": "#D40000",
-        "navy": "#173054",
-        "olive": "#556B2F",
-        "brown": "#6F4E37",
-        "chip": "#FCF9F2",
-        "chip_border": "#C5B397",
-        "empty": "#E3D9C4",
-        "levels": ["#BAC69F", "#90A868", "#6B8442", "#4B6029"],
-        "peak": "#D40000",
-        "slices": ["#D40000", "#173054", "#556B2F", "#6F4E37", "#2B4F81", "#8C694D", "#7A9350", "#121110"],
-        "shade_right": 0.85,
-        "shade_left": 0.70,
-        "shimmer": "#FFFFFF",
-        "ink_invert": "#FCF9F2",
-    },
     "dark": {
-        "bg": "#10131A",
-        "panel": "#161E2C",
-        "panel2": "#20232C",
-        "border": "#443A31",
-        "ink_rule": "#E8DEC8",
-        "text": "#FCF9F2",
-        "soft": "#E5DBC7",
-        "muted": "#A99B86",
-        "red": "#EF2B2D",
-        "navy": "#547EB8",
-        "olive": "#88AA4E",
-        "brown": "#B8845C",
-        "chip": "#1B2332",
-        "chip_border": "#4D4237",
-        "empty": "#202735",
-        "levels": ["#334121", "#4A5E2D", "#68823F", "#88AA4E"],
-        "peak": "#EF2B2D",
-        "slices": ["#EF2B2D", "#547EB8", "#88AA4E", "#B8845C", "#E8DEC8", "#2B4F81", "#68823F", "#FCF9F2"],
-        "shade_right": 0.75,
-        "shade_left": 0.57,
-        "shimmer": "#F5EFE4",
-        "ink_invert": "#121110",
+        "bg": "#0B1020",
+        "panel": "#121A30",
+        "panel2": "#16203A",
+        "border": "#243254",
+        "text": "#F8FAFC",
+        "soft": "#CBD5E1",
+        "muted": "#8B9BB8",
+        "mint": "#34D399",
+        "mint_deep": "#10B981",
+        "gold": "#FBBF24",
+        "gold_deep": "#F59E0B",
+        "violet": "#A78BFA",
+        "violet_deep": "#8B5CF6",
+        "coral": "#FB7185",
+        "chip": "#131E38",
+        "chip_border": "#293B66",
+        "empty": "#172340",
+        "levels": ["#064E3B", "#047857", "#10B981", "#34D399"],
+        "peak": "#FBBF24",
+        "slices": ["#34D399", "#A78BFA", "#FBBF24", "#FB7185", "#38BDF8", "#818CF8", "#2DD4BF", "#F472B6"],
+        "shade_right": 0.74,
+        "shade_left": 0.56,
+        "shimmer": "#FFFFFF",
+    },
+    "light": {
+        "bg": "#FCFBF8",
+        "panel": "#F3F1EA",
+        "panel2": "#EAE6DC",
+        "border": "#DDD7C9",
+        "text": "#111827",
+        "soft": "#374151",
+        "muted": "#6B7280",
+        "mint": "#059669",
+        "mint_deep": "#10B981",
+        "gold": "#D97706",
+        "gold_deep": "#F59E0B",
+        "violet": "#7C3AED",
+        "violet_deep": "#6D28D9",
+        "coral": "#E11D48",
+        "chip": "#F4F1EA",
+        "chip_border": "#D6CFC0",
+        "empty": "#EAE6DC",
+        "levels": ["#A7F3D0", "#6EE7B7", "#10B981", "#059669"],
+        "peak": "#D97706",
+        "slices": ["#059669", "#7C3AED", "#D97706", "#E11D48", "#0284C7", "#4F46E5", "#0D9488", "#DB2777"],
+        "shade_right": 0.86,
+        "shade_left": 0.72,
+        "shimmer": "#FFFFFF",
     },
 }
 
@@ -128,7 +129,7 @@ def fetch_github(token: str, login: str) -> dict:
         headers={
             "Authorization": f"bearer {token}",
             "Content-Type": "application/json",
-            "User-Agent": "adhitya-dispatch-cards",
+            "User-Agent": "adhitya-profile-cards",
         },
     )
     with urllib.request.urlopen(request, timeout=30) as response:
@@ -196,7 +197,7 @@ def language_shares(repos: list[dict]) -> list[tuple[str, float]]:
 
 
 # --------------------------------------------------------------------------
-# Editorial SVG primitives & synchronized CSS animation builders
+# SVG primitives & synchronized CSS animation builders
 # --------------------------------------------------------------------------
 
 
@@ -208,19 +209,17 @@ def text(
     fill: str,
     *,
     mono: bool = False,
-    serif: bool = False,
     weight: int | None = None,
     anchor: str | None = None,
     spacing: float | None = None,
     extra: str = "",
 ) -> str:
-    cls = "mono" if mono else ("serif" if serif else "sans")
     attrs = [
         f'x="{x:.1f}"',
         f'y="{y:.1f}"',
         f'font-size="{size}"',
         f'fill="{fill}"',
-        f'class="{cls}"',
+        f'class="{"mono" if mono else "sans"}"',
     ]
     if weight:
         attrs.append(f'font-weight="{weight}"')
@@ -233,9 +232,8 @@ def text(
     return f'<text {" ".join(attrs)}>{escape(str(value))}</text>'
 
 
-def width_of(value: str, size: float, mono: bool = False, serif: bool = False) -> float:
-    adv = MONO_ADVANCE if mono else (SERIF_ADVANCE if serif else SANS_ADVANCE)
-    return len(value) * size * adv
+def width_of(value: str, size: float, mono: bool = False) -> float:
+    return len(value) * size * (MONO_ADVANCE if mono else SANS_ADVANCE)
 
 
 def figure_width(value: str, size: float) -> float:
@@ -259,47 +257,13 @@ def wrap(value: str, size: float, width: float, mono: bool = False) -> list[str]
     return lines
 
 
-def wrap_drop_cap(value: str, size: float, narrow_w: float, wide_w: float, narrow_rows: int = 2) -> tuple[str, list[str], list[str]]:
-    """Split opening drop-cap character, narrow lines beside box, and full-width lines below."""
-    cap = value[0]
-    words = value[1:].lstrip().split()
-    narrow_limit = max(8, int(narrow_w / (size * SANS_ADVANCE)))
-    wide_limit = max(8, int(wide_w / (size * SANS_ADVANCE)))
-    narrow: list[str] = []
-    wide: list[str] = []
-    line = ""
-    in_narrow = True
-
-    for word in words:
-        limit = narrow_limit if in_narrow else wide_limit
-        candidate = f"{line} {word}".strip()
-        if len(candidate) <= limit:
-            line = candidate
-        else:
-            if in_narrow:
-                narrow.append(line)
-                if len(narrow) >= narrow_rows:
-                    in_narrow = False
-            else:
-                wide.append(line)
-            line = word
-    if line:
-        (narrow if in_narrow else wide).append(line)
-    return cap, narrow, wide
-
-
-def editorial_header(t: dict, section: str, right_tag: str, accent_key: str = "red") -> str:
-    """Double newspaper rule header with animated Ferrari/Olive/Navy/Brown stamp dot."""
-    col = t[accent_key]
+def section_label(t: dict, x: float, y: float, value: str, accent_key: str = "mint") -> str:
+    color = t[accent_key]
     return (
-        f'<path d="M{PAD} 26H{RIGHT}" stroke="{t["ink_rule"]}" stroke-width="1.8"/>'
-        f'<path d="M{PAD} 30H{RIGHT}" stroke="{t["border"]}" stroke-width="0.9"/>'
-        f'<rect x="{PAD}" y="38" width="8" height="8" rx="1.5" fill="{col}">'
-        '<animate attributeName="opacity" values="1;0.4;1" dur="2.6s" repeatCount="indefinite"/>'
-        "</rect>"
-        + text(PAD + 16, 46, section, 11.5, col, mono=True, weight=700, spacing=1.5)
-        + text(RIGHT, 46, right_tag, 10.5, t["muted"], mono=True, anchor="end", spacing=1.2)
-        + f'<path d="M{PAD} 56H{RIGHT}" stroke="{t["border"]}" stroke-width="0.9"/>'
+        f'<circle cx="{x + 4:.1f}" cy="{y - 4:.1f}" r="4" fill="{color}">'
+        f'<animate attributeName="opacity" values="1;0.4;1" dur="2.6s" repeatCount="indefinite"/>'
+        "</circle>"
+        + text(x + 16, y, value, 12, color, mono=True, weight=600, spacing=1.6)
     )
 
 
@@ -352,158 +316,170 @@ def document(t: dict, height: int, body: str, title: str, css: str = "") -> str:
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{height}" '
         f'viewBox="0 0 {WIDTH} {height}" role="img" aria-label="{escape(title)}">'
         f"<title>{escape(title)}</title>"
-        f"<style>.sans{{font-family:{SANS}}}.serif{{font-family:{SERIF}}}.mono{{font-family:{MONO}}}{css}</style>"
-        f'<clipPath id="card"><rect x="1" y="1" width="{WIDTH - 2}" height="{height - 2}" rx="12"/></clipPath>'
-        f'<rect x="0.5" y="0.5" width="{WIDTH - 1}" height="{height - 1}" rx="12" fill="{t["bg"]}" stroke="{t["border"]}" stroke-width="1.2"/>'
+        f"<style>.sans{{font-family:{SANS}}}.mono{{font-family:{MONO}}}{css}</style>"
+        f'<clipPath id="card"><rect x="1" y="1" width="{WIDTH - 2}" height="{height - 2}" rx="18"/></clipPath>'
+        f'<rect x="0.5" y="0.5" width="{WIDTH - 1}" height="{height - 1}" rx="18" fill="{t["bg"]}" stroke="{t["border"]}"/>'
         f'<g clip-path="url(#card)">{body}</g>'
         "</svg>"
     )
 
 
 # --------------------------------------------------------------------------
-# Broadsheet Cards
+# Cards
 # --------------------------------------------------------------------------
 
 
 def card_hero(p: dict, t: dict) -> str:
-    """Newspaper Broadsheet Masthead + Editorial Rotary Press Compass."""
-    height = 360
-    cx, cy = 724, 194
+    """Mission Control Telemetry Header with Orbital IoT/AI Hub & Equalizer."""
+    height = 324
+    cx, cy = 724, 146
     parts = [
         "<defs>"
-        f'<pattern id="papergrid" width="20" height="20" patternUnits="userSpaceOnUse">'
-        f'<circle cx="2" cy="2" r="0.9" fill="{t["border"]}" fill-opacity="0.6"/></pattern>'
-        f'<linearGradient id="gridFade" x1="0" x2="1">'
+        f'<radialGradient id="glowMint" cx="{cx - 24}" cy="{cy + 14}" r="260" gradientUnits="userSpaceOnUse">'
+        f'<stop offset="0" stop-color="{t["mint_deep"]}" stop-opacity="0.26"/>'
+        f'<stop offset="1" stop-color="{t["mint_deep"]}" stop-opacity="0"/></radialGradient>'
+        f'<radialGradient id="glowViolet" cx="{cx + 50}" cy="{cy - 44}" r="220" gradientUnits="userSpaceOnUse">'
+        f'<stop offset="0" stop-color="{t["violet_deep"]}" stop-opacity="0.24"/>'
+        f'<stop offset="1" stop-color="{t["violet_deep"]}" stop-opacity="0"/></radialGradient>'
+        f'<pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse">'
+        f'<circle cx="2" cy="2" r="1.15" fill="{t["border"]}"/></pattern>'
+        f'<linearGradient id="dotFade" x1="0" x2="1">'
         f'<stop offset="0" stop-color="#fff" stop-opacity="0"/>'
-        f'<stop offset="0.45" stop-color="#fff" stop-opacity="1"/></linearGradient>'
-        f'<mask id="gridMask"><rect x="400" y="64" width="480" height="{height - 64}" fill="url(#gridFade)"/></mask>'
+        f'<stop offset="0.48" stop-color="#fff" stop-opacity="1"/></linearGradient>'
+        f'<mask id="dotMask"><rect x="410" y="0" width="470" height="{height}" fill="url(#dotFade)"/></mask>'
         "</defs>",
-        f'<rect x="0" y="64" width="{WIDTH}" height="{height - 64}" fill="url(#papergrid)" mask="url(#gridMask)"/>',
+        f'<rect x="0" y="0" width="{WIDTH}" height="{height}" fill="url(#dots)" mask="url(#dotMask)"/>',
+        f'<rect x="0" y="0" width="{WIDTH}" height="{height}" fill="url(#glowMint)"/>',
+        f'<rect x="0" y="0" width="{WIDTH}" height="{height}" fill="url(#glowViolet)"/>',
     ]
 
-    # Top Broadsheet Masthead Banner
-    parts.append(f'<path d="M{PAD} 22H{RIGHT}" stroke="{t["ink_rule"]}" stroke-width="2.4"/>')
-    parts.append(f'<path d="M{PAD} 26H{RIGHT}" stroke="{t["border"]}" stroke-width="0.9"/>')
-    parts.append(text(PAD, 45, p.get("edition", "VOL. IV · ISSUE 29"), 10.5, t["muted"], mono=True, weight=700, spacing=1.2))
-    parts.append(text(WIDTH / 2, 46, p.get("masthead", "THE ADHITYA DISPATCH"), 17, t["text"], serif=True, weight=700, anchor="middle", spacing=2.6))
-    badge_lbl = p.get("badge", "LIVE EDITION · EST. 2025")
-    badge_w_est = width_of(badge_lbl, 10.5, mono=True) + len(badge_lbl) * 1.1
+    # Orbital rings
     parts.append(
-        f'<circle cx="{RIGHT - badge_w_est - 10:.1f}" cy="41" r="3.5" fill="{t["red"]}">'
-        '<animate attributeName="opacity" values="1;0.3;1" dur="1.6s" repeatCount="indefinite"/></circle>'
-        + text(RIGHT, 45, badge_lbl, 10.5, t["red"], mono=True, weight=700, anchor="end", spacing=1.1)
-    )
-    parts.append(f'<path d="M{PAD} 56H{RIGHT}" stroke="{t["border"]}" stroke-width="0.9"/>')
-    parts.append(f'<path d="M{PAD} 60H{RIGHT}" stroke="{t["ink_rule"]}" stroke-width="2"/>')
-
-    # Right Column Editorial Rotary Compass & Postage Stamps
-    parts.append(f'<path d="M582 76V{height - 26}" stroke="{t["border"]}" stroke-dasharray="3 4"/>')
-    parts.append(
-        f'<circle cx="{cx}" cy="{cy}" r="96" fill="none" stroke="{t["navy"]}" stroke-opacity="0.4" stroke-dasharray="5 7">'
-        f'<animateTransform attributeName="transform" type="rotate" from="0 {cx} {cy}" to="360 {cx} {cy}" dur="26s" repeatCount="indefinite"/>'
+        f'<circle cx="{cx}" cy="{cy}" r="102" fill="none" stroke="{t["mint"]}" stroke-opacity="0.32" stroke-dasharray="6 8">'
+        f'<animateTransform attributeName="transform" type="rotate" from="0 {cx} {cy}" to="360 {cx} {cy}" dur="22s" repeatCount="indefinite"/>'
         "</circle>"
     )
     parts.append(
-        f'<circle cx="{cx}" cy="{cy}" r="66" fill="none" stroke="{t["brown"]}" stroke-opacity="0.45" stroke-dasharray="3 5">'
-        f'<animateTransform attributeName="transform" type="rotate" from="360 {cx} {cy}" to="0 {cx} {cy}" dur="16s" repeatCount="indefinite"/>'
+        f'<circle cx="{cx}" cy="{cy}" r="72" fill="none" stroke="{t["violet"]}" stroke-opacity="0.36" stroke-dasharray="3 6">'
+        f'<animateTransform attributeName="transform" type="rotate" from="360 {cx} {cy}" to="0 {cx} {cy}" dur="14s" repeatCount="indefinite"/>'
         "</circle>"
     )
-    parts.append(f'<circle cx="{cx}" cy="{cy}" r="38" fill="none" stroke="{t["olive"]}" stroke-opacity="0.4"/>')
+    parts.append(f'<circle cx="{cx}" cy="{cy}" r="42" fill="none" stroke="{t["gold"]}" stroke-opacity="0.3"/>')
 
-    # Ferrari Red wax-seal ripple
+    # Expanding ping rings from core
     for delay in ("0s", "1.4s"):
         parts.append(
-            f'<circle cx="{cx}" cy="{cy}" r="22" fill="none" stroke="{t["red"]}" stroke-width="1.5" opacity="0">'
-            f'<animate attributeName="r" values="22;56" dur="2.8s" begin="{delay}" repeatCount="indefinite"/>'
-            f'<animate attributeName="opacity" values="0.72;0" dur="2.8s" begin="{delay}" repeatCount="indefinite"/>'
+            f'<circle cx="{cx}" cy="{cy}" r="22" fill="none" stroke="{t["mint"]}" stroke-width="1.6" opacity="0">'
+            f'<animate attributeName="r" values="22;62" dur="2.8s" begin="{delay}" repeatCount="indefinite"/>'
+            f'<animate attributeName="opacity" values="0.7;0" dur="2.8s" begin="{delay}" repeatCount="indefinite"/>'
             "</circle>"
         )
 
-    # 4 Postage-Stamp Satellites
+    # Twinkling ambient stars near orbital cluster
+    for sx, sy, s_col, s_delay in (
+        (606, 54, t["mint"], "0.2s"),
+        (842, 46, t["gold"], "1.1s"),
+        (850, 210, t["violet"], "0.7s"),
+        (596, 224, t["coral"], "1.7s"),
+    ):
+        parts.append(
+            f'<circle cx="{sx}" cy="{sy}" r="2.2" fill="{s_col}" opacity="0.2">'
+            f'<animate attributeName="opacity" values="0.15;0.95;0.15" dur="2.6s" begin="{s_delay}" repeatCount="indefinite"/>'
+            f'<animate attributeName="r" values="1.6;3.2;1.6" dur="2.6s" begin="{s_delay}" repeatCount="indefinite"/>'
+            "</circle>"
+        )
+
+    # 4 satellite nodes with bezier packet streams
     satellites = [
-        (cx - 82, cy - 52, "IoT", t["olive"], "0s", "2.4s", -3.5),
-        (cx + 82, cy - 48, "AI", t["navy"], "0.6s", "2.7s", 3.5),
-        (cx - 78, cy + 58, "WEB", t["brown"], "1.2s", "2.5s", 3.5),
-        (cx + 80, cy + 56, "MIC", t["red"], "1.8s", "2.9s", -3.5),
+        (cx - 84, cy - 56, "IoT", t["mint"], "0s", "2.4s", -4),
+        (cx + 84, cy - 52, "AI", t["violet"], "0.6s", "2.7s", 4),
+        (cx - 80, cy + 62, "WEB", t["gold"], "1.2s", "2.5s", 4),
+        (cx + 82, cy + 60, "MIC", t["coral"], "1.8s", "2.9s", -4),
     ]
     for sx, sy, tag, col, begin, dur, dy in satellites:
         ctrl_x = (cx + sx) / 2 + (14 if sy < cy else -14)
         ctrl_y = (cy + sy) / 2 + (-14 if sx < cx else 14)
         path_d = f"M{sx} {sy} Q{ctrl_x:.1f} {ctrl_y:.1f} {cx} {cy}"
-        parts.append(f'<path d="{path_d}" fill="none" stroke="{col}" stroke-opacity="0.4" stroke-width="1.3"/>')
+        parts.append(f'<path d="{path_d}" fill="none" stroke="{col}" stroke-opacity="0.38" stroke-width="1.4"/>')
         parts.append(
-            f'<circle r="3.2" fill="{col}">'
+            f'<circle r="3.4" fill="{col}">'
             f'<animateMotion path="{path_d}" dur="{dur}" begin="{begin}" repeatCount="indefinite"/>'
             f'<animate attributeName="opacity" values="0;1;1;0" dur="{dur}" begin="{begin}" repeatCount="indefinite"/>'
             "</circle>"
         )
         parts.append(
-            f'<g><animateTransform attributeName="transform" type="translate" values="0,0;0,{dy};0,0" dur="3.4s" begin="{begin}" repeatCount="indefinite"/>'
-            f'<rect x="{sx - 23}" y="{sy - 13}" width="46" height="26" rx="4" fill="{t["panel"]}" stroke="{col}" stroke-width="1.4" stroke-dasharray="3 1.5"/>'
+            f'<g class="sat"><animateTransform attributeName="transform" type="translate" values="0,0;0,{dy};0,0" dur="3.4s" begin="{begin}" repeatCount="indefinite"/>'
+            f'<rect x="{sx - 23}" y="{sy - 13}" width="46" height="26" rx="13" fill="{t["panel"]}" stroke="{col}" stroke-opacity="0.8"/>'
             + text(sx, sy + 4, tag, 10.5, col, mono=True, weight=700, anchor="middle")
             + "</g>"
         )
 
-    # Ferrari Red Press Seal Center
+    # Center Hub
     parts.append(
-        f'<circle cx="{cx}" cy="{cy}" r="24" fill="{t["red"]}" stroke="{t["ink_rule"]}" stroke-width="1.6"/>'
-        f'<circle cx="{cx}" cy="{cy}" r="20" fill="none" stroke="{t["ink_invert"]}" stroke-opacity="0.5" stroke-dasharray="2 2"/>'
-        + text(cx, cy + 5, "A·S", 13.5, "#FCF9F2", serif=True, weight=700, anchor="middle")
+        f'<circle cx="{cx}" cy="{cy}" r="24" fill="{t["panel2"]}" stroke="{t["mint"]}" stroke-width="1.8"/>'
+        + text(cx, cy + 5, "A·S", 13.5, t["text"], mono=True, weight=700, anchor="middle")
     )
 
-    # Bottom-right Press Ticker Bars
-    eq_x0, eq_base = 640, 330
-    eq_colors = [t["red"], t["navy"], t["olive"], t["brown"]]
+    # Bottom-right animated audio/telemetry equalizer
+    eq_x0, eq_base = 640, 294
+    eq_colors = [t["mint"], t["violet"], t["gold"], t["coral"]]
     for i in range(14):
         bx = eq_x0 + i * 12
         col = eq_colors[i % len(eq_colors)]
         h_min = 4 + (i % 3) * 2
-        h_max = 12 + ((i * 5) % 14)
+        h_max = 12 + ((i * 5) % 15)
         dur = 0.95 + (i % 5) * 0.2
         parts.append(
-            f'<rect x="{bx}" y="{eq_base - h_min}" width="6" height="{h_min}" rx="1.5" fill="{col}" fill-opacity="0.9">'
+            f'<rect x="{bx}" y="{eq_base - h_min}" width="6" height="{h_min}" rx="3" fill="{col}" fill-opacity="0.88">'
             f'<animate attributeName="height" values="{h_min};{h_max};{h_min}" dur="{dur:.2f}s" repeatCount="indefinite"/>'
             f'<animate attributeName="y" values="{eq_base - h_min};{eq_base - h_max};{eq_base - h_min}" dur="{dur:.2f}s" repeatCount="indefinite"/>'
             "</rect>"
         )
 
-    # Left Broadsheet Headline & Story
+    # Top status badge pill
+    badge_text = p["badge"]
+    badge_w = width_of(badge_text, 11, mono=True) + 42
     parts.append(
-        f'<rect x="{PAD}" y="78" width="166" height="22" rx="3" fill="{t["red"]}"/>'
-        + text(PAD + 83, 93, "FRONT PAGE PROFILE", 10, "#FCF9F2", mono=True, weight=700, anchor="middle", spacing=1.1)
+        f'<rect x="{PAD}" y="28" width="{badge_w:.1f}" height="28" rx="14" fill="{t["panel"]}" stroke="{t["border"]}"/>'
+        f'<circle cx="{PAD + 16}" cy="42" r="4" fill="{t["mint"]}">'
+        '<animate attributeName="opacity" values="1;0.35;1" dur="1.8s" repeatCount="indefinite"/></circle>'
+        f'<circle cx="{PAD + 16}" cy="42" r="4" fill="none" stroke="{t["mint"]}">'
+        '<animate attributeName="r" values="4;11" dur="1.8s" repeatCount="indefinite"/>'
+        '<animate attributeName="opacity" values="0.75;0" dur="1.8s" repeatCount="indefinite"/></circle>'
+        + text(PAD + 28, 46, badge_text, 11, t["mint"], mono=True, weight=600, spacing=1.3)
     )
-    parts.append(text(PAD, 146, p["name"], 44, t["text"], serif=True, weight=700, spacing=-0.5))
 
+    # Name & Zero-Phase-Drift Cycling Role Prompt
+    parts.append(text(PAD, 108, p["name"], 46, t["text"], weight=700, spacing=-0.7))
     step = 3.2
-    role_colors = [t["red"], t["navy"], t["olive"], t["brown"]]
-    parts.append(text(PAD, 184, "LEAD:", 13.5, t["muted"], mono=True, weight=700))
+    role_colors = [t["mint"], t["violet"], t["gold"], t["coral"]]
+    parts.append(text(PAD, 148, "~$", 17, t["muted"], mono=True, weight=600))
     for i, role in enumerate(p["roles"]):
         col = role_colors[i % len(role_colors)]
-        caret_x = PAD + 52 + width_of(role, 16, mono=True) + 6
+        caret_x = PAD + 30 + width_of(role, 17, mono=True) + 6
         cls = "role0" if i == 0 else "roleN"
         parts.append(
             f'<g class="{cls}" style="animation-delay:{i * step:.2f}s">'
-            + text(PAD + 52, 184, role, 16, col, mono=True, weight=700)
-            + f'<rect x="{caret_x:.1f}" y="170" width="8" height="17" rx="1" fill="{col}">'
+            + text(PAD + 30, 148, role, 17, col, mono=True, weight=600)
+            + f'<rect x="{caret_x:.1f}" y="133" width="9" height="19" rx="2" fill="{col}">'
             '<animate attributeName="opacity" values="1;0;1" dur="0.9s" repeatCount="indefinite"/></rect>'
             "</g>"
         )
 
-    parts.append(text(PAD, 218, p["tagline"], 14, t["soft"]))
-    parts.append(f'<path d="M{PAD} 240H560" stroke="{t["ink_rule"]}" stroke-width="1.4"/>')
-    parts.append(f'<path d="M{PAD} 244H560" stroke="{t["border"]}" stroke-width="0.8"/>')
+    parts.append(text(PAD, 184, p["tagline"], 14.5, t["soft"]))
+    parts.append(f'<path d="M{PAD} 210H566" stroke="{t["border"]}"/>')
 
-    # 3-Column Front Page Highlights
+    # Three highlight KPIs with sweeping shimmer bars
     cols = [PAD, 202, 392]
     for idx, (x, item) in enumerate(zip(cols, p["highlights"])):
         col = t[item["accent"]]
         parts.append(
             f'<g class="kpi">'
-            f'<rect x="{x}" y="262" width="28" height="3.5" rx="1" fill="{col}">'
-            f'<animate attributeName="width" values="28;46;28" dur="3.6s" begin="{idx * 0.9:.1f}s" repeatCount="indefinite"/>'
+            f'<rect x="{x}" y="226" width="26" height="3" rx="1.5" fill="{col}">'
+            f'<animate attributeName="width" values="26;42;26" dur="3.6s" begin="{idx * 0.9:.1f}s" repeatCount="indefinite"/>'
             "</rect>"
-            + text(x, 290, item["value"], 19.5, t["text"], serif=True, weight=700)
-            + text(x, 312, item["label"], 10, t["muted"], mono=True, weight=600, spacing=1.0)
+            + text(x, 254, item["value"], 20, t["text"], weight=700)
+            + text(x, 276, item["label"], 10.5, t["muted"], mono=True, spacing=1.1)
             + "</g>"
         )
 
@@ -515,25 +491,25 @@ def card_hero(p: dict, t: dict) -> str:
 
 
 def card_button(t: dict, kind: str) -> str:
-    """Perforated editorial press stamp / clipping button."""
+    """Interactive-feel animated shimmer button pill."""
     width, height = 198, 46
     meta = {
-        "dresume": ("DRESUME", "red"),
-        "email": ("EMAIL ME", "navy"),
-        "github": ("ALL REPOS", "olive"),
-        "interactive": ("LIVE HOVER", "brown"),
+        "dresume": ("DRESUME", "mint"),
+        "email": ("EMAIL ME", "violet"),
+        "github": ("ALL REPOS", "gold"),
+        "interactive": ("LIVE HOVER", "coral"),
     }[kind]
     caption, accent_key = meta
     col = t[accent_key]
 
     if kind == "dresume":
         glyph = (
-            f'<rect x="16" y="13" width="20" height="20" rx="3" fill="{col}" fill-opacity="0.14" stroke="{col}" stroke-width="1.5"/>'
+            f'<rect x="16" y="13" width="20" height="20" rx="5" fill="{col}" fill-opacity="0.16" stroke="{col}" stroke-width="1.5"/>'
             + text(26, 27.5, "CV", 10, col, mono=True, weight=700, anchor="middle")
         )
     elif kind == "email":
         glyph = (
-            f'<rect x="16" y="15" width="20" height="15" rx="2.5" fill="none" stroke="{col}" stroke-width="1.7"/>'
+            f'<rect x="16" y="15" width="20" height="15" rx="3" fill="none" stroke="{col}" stroke-width="1.7"/>'
             f'<path d="M17.5 16.5L26 23.5L34.5 16.5" fill="none" stroke="{col}" stroke-width="1.7" stroke-linecap="round"/>'
         )
     elif kind == "github":
@@ -543,9 +519,9 @@ def card_button(t: dict, kind: str) -> str:
         )
     else:
         glyph = (
-            f'<circle cx="26" cy="23" r="5" fill="{t["red"]}">'
+            f'<circle cx="26" cy="23" r="5" fill="{col}">'
             '<animate attributeName="r" values="4.2;5.8;4.2" dur="1.8s" repeatCount="indefinite"/></circle>'
-            f'<circle cx="26" cy="23" r="6" fill="none" stroke="{t["red"]}">'
+            f'<circle cx="26" cy="23" r="6" fill="none" stroke="{col}">'
             '<animate attributeName="r" values="5;12" dur="1.8s" repeatCount="indefinite"/>'
             '<animate attributeName="opacity" values="0.8;0" dur="1.8s" repeatCount="indefinite"/></circle>'
         )
@@ -570,116 +546,113 @@ def card_button(t: dict, kind: str) -> str:
         f'<stop offset="0.5" stop-color="{col}" stop-opacity="0.22"/>'
         f'<stop offset="1" stop-color="{col}" stop-opacity="0"/>'
         "</linearGradient>"
-        f'<clipPath id="pill-{kind}"><rect x="1" y="1" width="{width - 2}" height="{height - 2}" rx="8"/></clipPath>'
+        f'<clipPath id="pill-{kind}"><rect x="1" y="1" width="{width - 2}" height="{height - 2}" rx="12"/></clipPath>'
         "</defs>"
         '<g class="btn-root">'
-        f'<rect class="btn-frame" x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="8" fill="{t["panel"]}" stroke="{t["border"]}" stroke-width="1.2"/>'
-        f'<rect x="3.5" y="3.5" width="{width - 7}" height="{height - 7}" rx="6" fill="none" stroke="{col}" stroke-opacity="0.35" stroke-dasharray="3 2"/>'
+        f'<rect class="btn-frame" x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="12" fill="{t["bg"]}" stroke="{t["border"]}"/>'
         f'<g clip-path="url(#pill-{kind})">'
         f'<rect x="-70" y="0" width="68" height="{height}" fill="url(#shine-{kind})">'
         f'<animate attributeName="x" values="-70;{width + 30};{width + 30}" keyTimes="0;0.38;1" dur="4.2s" begin="{shimmer_delay}" repeatCount="indefinite"/>'
         "</rect></g>"
         + glyph
-        + text(46, 28, caption, 11.8, t["text"], mono=True, weight=700, spacing=1.2)
+        + text(46, 28, caption, 12, t["text"], mono=True, weight=700, spacing=1.2)
         + f'<text x="{width - 16}" y="28" font-size="14" fill="{col}" class="sans btn-arrow" text-anchor="end">↗</text>'
         "</g></svg>"
     )
 
 
 def card_about(p: dict, t: dict) -> str:
-    """Broadsheet Editor's Note with Drop-Cap, Pull Quote & Animated Desk Briefs."""
-    parts = [editorial_header(t, "SECTION I · EDITOR'S NOTE", "DESK TELEMETRY · RESUME", "red")]
-
-    cap, narrow, wide = wrap_drop_cap(p["about"], 15, 434, 496, narrow_rows=2)
-    # Classic Framed Editorial Drop-Cap
-    parts.append(
-        f'<rect x="{PAD}" y="78" width="46" height="46" rx="4" fill="{t["red"]}" stroke="{t["ink_rule"]}" stroke-width="1.4"/>'
-        + text(PAD + 23, 112, cap, 32, "#FCF9F2", serif=True, weight=700, anchor="middle")
-    )
-    y = 95
-    for line in narrow:
-        parts.append(text(PAD + 58, y, line, 15, t["soft"]))
-        y += 24
-    y = max(y, 146)
-    for line in wide:
-        parts.append(text(PAD, y, line, 15, t["soft"]))
-        y += 24
+    """Two-column narrative bio + animated telemetry scanner & shimmering ethos bar."""
+    parts = [
+        section_label(t, PAD, 46, "01 // WHO IS ADHITYA?", "mint"),
+        text(RIGHT, 46, "RESUME · TELEMETRY", 11, t["muted"], mono=True, anchor="end", spacing=1.3),
+    ]
+    y = 88
+    for line in wrap(p["about"], 15.5, 496):
+        parts.append(text(PAD, y, line, 15.5, t["soft"]))
+        y += 25
 
     y += 14
-    ethos_lines = wrap(p["ethos"], 13.5, 456)
-    box_h = 26 + len(ethos_lines) * 20
+    ethos_lines = wrap(p["ethos"], 13.5, 462)
+    box_h = 24 + len(ethos_lines) * 20
     parts.append(
         "<defs>"
         f'<linearGradient id="ethosShine" x1="0" x2="1">'
-        f'<stop offset="0" stop-color="{t["brown"]}" stop-opacity="0"/>'
-        f'<stop offset="0.5" stop-color="{t["brown"]}" stop-opacity="0.16"/>'
-        f'<stop offset="1" stop-color="{t["brown"]}" stop-opacity="0"/>'
+        f'<stop offset="0" stop-color="{t["gold"]}" stop-opacity="0"/>'
+        f'<stop offset="0.5" stop-color="{t["gold"]}" stop-opacity="0.14"/>'
+        f'<stop offset="1" stop-color="{t["gold"]}" stop-opacity="0"/>'
         "</linearGradient>"
-        f'<clipPath id="ethosClip"><rect x="{PAD}" y="{y}" width="496" height="{box_h}" rx="6"/></clipPath>'
+        f'<clipPath id="ethosClip"><rect x="{PAD}" y="{y}" width="496" height="{box_h}" rx="11"/></clipPath>'
         "</defs>"
-        f'<rect x="{PAD}" y="{y}" width="496" height="{box_h}" rx="6" fill="{t["panel"]}" stroke="{t["border"]}" stroke-width="1.2"/>'
+        f'<rect x="{PAD}" y="{y}" width="496" height="{box_h}" rx="11" fill="{t["panel"]}" stroke="{t["border"]}"/>'
         f'<g clip-path="url(#ethosClip)">'
         f'<rect x="{PAD - 140}" y="{y}" width="140" height="{box_h}" fill="url(#ethosShine)">'
         f'<animate attributeName="x" values="{PAD - 140};{PAD + 520};{PAD + 520}" keyTimes="0;0.45;1" dur="5.2s" repeatCount="indefinite"/>'
         "</rect></g>"
-        f'<rect x="{PAD}" y="{y}" width="4.5" height="{box_h}" rx="1.5" fill="{t["red"]}"/>'
+        f'<rect x="{PAD}" y="{y + 8}" width="3.5" height="{box_h - 16}" rx="1.75" fill="{t["gold"]}">'
+        '<animate attributeName="opacity" values="1;0.45;1" dur="2.6s" repeatCount="indefinite"/>'
+        "</rect>"
     )
     ey = y + 23
     for line in ethos_lines:
-        parts.append(text(PAD + 18, ey, line, 13.5, t["text"], serif=True, weight=700))
+        parts.append(text(PAD + 16, ey, line, 13.5, t["text"], weight=600))
         ey += 20
     left_end = y + box_h
 
     x0 = 582
-    ry = 86
-    dot_keys = ["red", "navy", "olive", "brown"]
+    ry = 88
+    dot_keys = ["mint", "violet", "gold", "coral"]
     step = 2.8
     count = len(p["now"])
     for idx, item in enumerate(p["now"]):
         col = t[dot_keys[idx % len(dot_keys)]]
         cls = "tel0" if idx == 0 else "telN"
         row_start = ry - 13
-        lines = wrap(item["value"], 13.5, RIGHT - x0)
-        row_h = 20 + len(lines) * 19 + 6
+        lines = wrap(item["value"], 14, RIGHT - x0)
+        row_h = 20 + len(lines) * 20 + 6
         parts.append(
             f'<rect class="{cls}" style="animation-delay:{idx * step:.2f}s" '
-            f'x="{x0 - 12}" y="{row_start}" width="{RIGHT - x0 + 18}" height="{row_h}" rx="6" '
-            f'fill="{t["panel"]}" stroke="{col}" stroke-width="1.3"/>'
+            f'x="{x0 - 12}" y="{row_start}" width="{RIGHT - x0 + 18}" height="{row_h}" rx="9" '
+            f'fill="{t["panel"]}" stroke="{col}" stroke-opacity="0.65"/>'
         )
         parts.append(
-            f'<rect x="{x0}" y="{ry - 8}" width="7" height="7" rx="1.5" fill="{col}">'
-            f'<animate attributeName="opacity" values="0.45;1;0.45" dur="{count * step:.1f}s" begin="{idx * step:.1f}s" repeatCount="indefinite"/>'
-            "</rect>"
+            f'<circle cx="{x0 + 4}" cy="{ry - 4}" r="3.2" fill="{col}">'
+            f'<animate attributeName="r" values="2.8;4.2;2.8" dur="{count * step:.1f}s" begin="{idx * step:.1f}s" repeatCount="indefinite"/>'
+            "</circle>"
         )
         parts.append(text(x0 + 14, ry, item["label"], 11, col, mono=True, weight=700, spacing=1.3))
-        ry += 19
+        ry += 20
         for line in lines:
-            parts.append(text(x0, ry, line, 13.5, t["text"]))
-            ry += 19
+            parts.append(text(x0, ry, line, 14, t["text"]))
+            ry += 20
         ry += 12
     right_end = ry - 12
 
     height = int(max(left_end, right_end) + 28)
-    parts.append(f'<path d="M554 74V{height - 26}" stroke="{t["border"]}" stroke-dasharray="3 3"/>')
+    parts.append(f'<path d="M554 74V{height - 28}" stroke="{t["border"]}"/>')
     css = cycle_dual_css("tel", count, step, prop="opacity", on_val="0.95", off_val="0")
     return document(t, height, "".join(parts), f"About {p['name']}: {p['about']}", css)
 
 
 def card_work(p: dict, t: dict) -> str:
-    """Clock-locked Broadsheet Dispatches Index + Synchronized Spotlight Brief."""
-    height = 514
+    """100% clock-locked hover-slide mission selector + synchronized progress bar & spotlight."""
+    height = 502
     projects = p["projects"]
     count = len(projects)
     step = 4.2
     total = count * step
-    accents = [t["red"], t["navy"], t["olive"], t["brown"], t["red"]]
+    accents = [t["mint"], t["violet"], t["gold"], t["coral"], t["mint"]]
 
-    parts = [editorial_header(t, "SECTION II · FEATURED DISPATCHES", "CLICK LINKS BELOW FOR LIVE DEMOS & CODE ↗", "navy")]
+    parts = [
+        section_label(t, PAD, 46, "02 // FEATURED MISSIONS", "violet"),
+        text(RIGHT, 46, "CLICK LINKS BELOW FOR LIVE DEMOS & CODE ↗", 10.5, t["muted"], mono=True, anchor="end", spacing=1.1),
+    ]
 
+    # Left: 5 stacked mission cards synchronized to exact 0..100% clock
     card_w = 468
     card_h = 66
     gap = 14
-    start_y = 84
+    start_y = 78
     for i, proj in enumerate(projects):
         y = start_y + i * (card_h + gap)
         col = accents[i % len(accents)]
@@ -687,57 +660,57 @@ def card_work(p: dict, t: dict) -> str:
         hl_cls = "mhl0" if i == 0 else "mhlN"
         delay = f"animation-delay:{i * step:.2f}s"
         tag_preview = " · ".join(proj["tags"][:3])
-        status_txt = "LIVE ↗" if proj.get("live") else "CODE ↗"
+        status_txt = "LIVE ↗" if proj.get("live") else "REPO ↗"
 
         parts.append(
             f'<g class="mwrap">'
             f'<g class="{slide_cls}" style="{delay}">'
-            f'<rect class="mcard" x="{PAD}" y="{y}" width="{card_w}" height="{card_h}" rx="7" fill="{t["panel"]}" stroke="{t["border"]}" stroke-width="1.2"/>'
-            f'<rect class="{hl_cls}" style="{delay}" x="{PAD}" y="{y}" width="{card_w}" height="{card_h}" rx="7" fill="none" stroke="{col}" stroke-width="2"/>'
-            f'<rect class="{hl_cls}" style="{delay}" x="{PAD}" y="{y}" width="5" height="{card_h}" rx="1.5" fill="{col}"/>'
-            f'<rect x="{PAD + 16}" y="{y + 18}" width="32" height="30" rx="4" fill="{t["panel2"]}" stroke="{t["border"]}"/>'
-            + text(PAD + 32, y + 37, f"{i + 1:02d}", 12, col, mono=True, weight=700, anchor="middle")
-            + text(PAD + 60, y + 30, proj["name"], 17.5, t["text"], serif=True, weight=700)
-            + text(PAD + 60, y + 49, tag_preview, 11, t["muted"], mono=True)
-            + text(PAD + card_w - 18, y + 37, status_txt, 11, col, mono=True, weight=700, anchor="end")
+            f'<rect class="mcard" x="{PAD}" y="{y}" width="{card_w}" height="{card_h}" rx="13" fill="{t["panel"]}" stroke="{t["border"]}"/>'
+            f'<rect class="{hl_cls}" style="{delay}" x="{PAD}" y="{y}" width="{card_w}" height="{card_h}" rx="13" fill="none" stroke="{col}" stroke-width="1.8"/>'
+            f'<rect class="{hl_cls}" style="{delay}" x="{PAD + 1}" y="{y + 12}" width="3.5" height="{card_h - 24}" rx="1.75" fill="{col}"/>'
+            f'<rect x="{PAD + 16}" y="{y + 19}" width="28" height="28" rx="8" fill="{t["chip"]}" stroke="{t["chip_border"]}"/>'
+            + text(PAD + 30, y + 37, f"{i + 1:02d}", 11.5, col, mono=True, weight=700, anchor="middle")
+            + text(PAD + 56, y + 30, proj["name"], 17, t["text"], weight=700)
+            + text(PAD + 56, y + 49, tag_preview, 11.5, t["muted"], mono=True)
+            + text(PAD + card_w - 18, y + 37, status_txt, 11, col, mono=True, weight=600, anchor="end")
             + "</g></g>"
         )
 
-    parts.append(f'<path d="M536 78V{height - 28}" stroke="{t["border"]}" stroke-dasharray="3 3"/>')
+    parts.append(f'<path d="M536 74V{height - 30}" stroke="{t["border"]}"/>')
 
+    # Right: Synchronized progress track & detail pane on the exact same CSS clock
     x0 = 562
     pane_w = RIGHT - x0
-    parts.append(f'<rect x="{x0}" y="86" width="{pane_w}" height="4" rx="2" fill="{t["empty"]}"/>')
+    parts.append(f'<rect x="{x0}" y="82" width="{pane_w}" height="3.5" rx="1.75" fill="{t["empty"]}"/>')
 
     for i, proj in enumerate(projects):
         col = accents[i % len(accents)]
         delay = f"animation-delay:{i * step:.2f}s"
         pbar_cls = "pbar0" if i == 0 else "pbarN"
         parts.append(
-            f'<g transform="translate({x0} 86)">'
-            f'<rect class="{pbar_cls}" style="{delay}" x="0" y="0" width="{pane_w}" height="4" rx="2" fill="{col}"/>'
+            f'<g transform="translate({x0} 82)">'
+            f'<rect class="{pbar_cls}" style="{delay}" x="0" y="0" width="{pane_w}" height="3.5" rx="1.75" fill="{col}"/>'
             "</g>"
         )
 
         panel_cls = "panel0" if i == 0 else "panelN"
-        group = [text(x0, 116, f"DISPATCH {i + 1:02d} / {count:02d}", 11.5, col, mono=True, weight=700, spacing=1.3)]
+        group = [text(x0, 112, f"MISSION {i + 1:02d} / {count:02d}", 11.5, col, mono=True, weight=700, spacing=1.3)]
         if proj.get("live"):
             group.append(
-                f'<rect x="{RIGHT - 64}" y="100" width="64" height="22" rx="4" fill="{t["red"]}"/>'
-                f'<circle cx="{RIGHT - 51}" cy="111" r="3" fill="#FCF9F2">'
+                f'<rect x="{RIGHT - 64}" y="96" width="64" height="22" rx="11" fill="{t["chip"]}" stroke="{col}" stroke-opacity="0.7"/>'
+                f'<circle cx="{RIGHT - 51}" cy="107" r="3.2" fill="{col}">'
                 '<animate attributeName="opacity" values="1;0.3;1" dur="1.5s" repeatCount="indefinite"/></circle>'
-                + text(RIGHT - 12, 115, "LIVE", 10.5, "#FCF9F2", mono=True, weight=700, anchor="end")
+                + text(RIGHT - 12, 111, "LIVE", 10.5, col, mono=True, weight=700, anchor="end")
             )
-        group.append(text(x0, 156, proj["name"], 26, t["text"], serif=True, weight=700))
+        group.append(text(x0, 152, proj["name"], 26, t["text"], weight=700))
 
-        metric_y = 170
+        metric_y = 166
         group.append(
-            f'<rect x="{x0}" y="{metric_y}" width="{pane_w}" height="28" rx="5" fill="{t["panel"]}" stroke="{t["border"]}"/>'
-            f'<rect x="{x0}" y="{metric_y}" width="3.5" height="28" rx="1" fill="{col}"/>'
-            + text(x0 + 14, metric_y + 18, proj["metric"], 10.5, col, mono=True, weight=700)
+            f'<rect x="{x0}" y="{metric_y}" width="{pane_w}" height="28" rx="8" fill="{t["panel"]}" stroke="{t["border"]}"/>'
+            + text(x0 + 12, metric_y + 18, proj["metric"], 10.5, col, mono=True, weight=600)
         )
 
-        y = 222
+        y = 218
         for line in wrap(proj["summary"], 14, pane_w):
             group.append(text(x0, y, line, 14, t["soft"]))
             y += 22
@@ -750,14 +723,14 @@ def card_work(p: dict, t: dict) -> str:
                 tx = x0
                 ty += 31
             group.append(
-                f'<rect x="{tx:.1f}" y="{ty:.1f}" width="{pill:.1f}" height="24" rx="4" '
+                f'<rect x="{tx:.1f}" y="{ty:.1f}" width="{pill:.1f}" height="24" rx="12" '
                 f'fill="{t["chip"]}" stroke="{t["chip_border"]}"/>'
                 + text(tx + pill / 2, ty + 16, tag, 11, t["soft"], mono=True, anchor="middle")
             )
             tx += pill + 8
 
-        cta = "READ LIVE DEMO + SOURCE ↗" if proj.get("live") else "READ FULL SOURCE ON GITHUB ↗"
-        group.append(text(x0, height - 36, cta, 11.5, col, mono=True, weight=700, spacing=1.1))
+        cta = "LIVE DEMO + SOURCE ON GITHUB ↗" if proj.get("live") else "EXPLORE SOURCE ON GITHUB ↗"
+        group.append(text(x0, height - 38, cta, 11.5, col, mono=True, weight=700, spacing=1.2))
         parts.append(f'<g class="{panel_cls}" style="{delay}">{"".join(group)}</g>')
 
     on = 100.0 / count
@@ -779,9 +752,12 @@ def card_work(p: dict, t: dict) -> str:
 
 
 def card_stage(p: dict, t: dict) -> str:
-    """2x2 broadsheet feature grid with sequential spotlight lift & editorial emblems."""
-    height = 324
-    parts = [editorial_header(t, "SECTION III · ON STAGE, HONORS & CAMPUS PRESS", "PITCH · RESEARCH · DEBATE · THEATRE", "brown")]
+    """2x2 bento grid with sequential spotlight auto-hover lift and unique emblems."""
+    height = 316
+    parts = [
+        section_label(t, PAD, 46, "03 // STAGE, AWARDS & BEYOND CODE", "gold"),
+        text(RIGHT, 46, "PITCH · RESEARCH · DEBATE · THEATRE", 11, t["muted"], mono=True, anchor="end", spacing=1.2),
+    ]
     tile_w = (WIDTH - PAD * 2 - 16) / 2
     tile_h = 104
     items = p["stage"]
@@ -792,7 +768,7 @@ def card_stage(p: dict, t: dict) -> str:
     for i, item in enumerate(items):
         col_i, row_i = i % 2, i // 2
         x = PAD + col_i * (tile_w + 16)
-        y = 78 + row_i * (tile_h + 14)
+        y = 74 + row_i * (tile_h + 14)
         col = t[item["accent"]]
         lift_cls = "stlift0" if i == 0 else "stliftN"
         hl_cls = "sthl0" if i == 0 else "sthlN"
@@ -801,11 +777,11 @@ def card_stage(p: dict, t: dict) -> str:
         parts.append(
             f'<g class="stcard">'
             f'<g class="{lift_cls}" style="{delay}">'
-            f'<rect x="{x:.1f}" y="{y}" width="{tile_w:.1f}" height="{tile_h}" rx="7" fill="{t["panel"]}" stroke="{t["border"]}" stroke-width="1.2"/>'
-            f'<rect class="{hl_cls}" style="{delay}" x="{x:.1f}" y="{y}" width="{tile_w:.1f}" height="{tile_h}" rx="7" fill="none" stroke="{col}" stroke-width="2"/>'
-            f'<rect x="{x:.1f}" y="{y}" width="4.5" height="{tile_h}" rx="1.5" fill="{col}"/>'
-            + text(x + 18, y + 25, item["kicker"], 10.5, col, mono=True, weight=700, spacing=1.2)
-            + text(x + 18, y + 48, item["title"], 18, t["text"], serif=True, weight=700)
+            f'<rect x="{x:.1f}" y="{y}" width="{tile_w:.1f}" height="{tile_h}" rx="14" fill="{t["panel"]}" stroke="{t["border"]}"/>'
+            f'<rect class="{hl_cls}" style="{delay}" x="{x:.1f}" y="{y}" width="{tile_w:.1f}" height="{tile_h}" rx="14" fill="none" stroke="{col}" stroke-width="1.8"/>'
+            f'<rect x="{x + 1:.1f}" y="{y + 14}" width="3.5" height="{tile_h - 28}" rx="1.75" fill="{col}"/>'
+            + text(x + 18, y + 25, item["kicker"], 10.5, col, mono=True, weight=700, spacing=1.3)
+            + text(x + 18, y + 48, item["title"], 18, t["text"], weight=700)
         )
         dy = y + 69
         for line in wrap(item["detail"], 12.5, tile_w - 42):
@@ -828,7 +804,7 @@ def card_stage(p: dict, t: dict) -> str:
                 "</path>"
             )
         elif i == 2:
-            parts.append(f'<circle cx="{ix}" cy="{iy}" r="10" fill="none" stroke="{col}" stroke-opacity="0.5"/>')
+            parts.append(f'<circle cx="{ix}" cy="{iy}" r="10" fill="none" stroke="{col}" stroke-opacity="0.45"/>')
             parts.append(
                 f'<circle cx="{ix + 10}" cy="{iy}" r="3.2" fill="{col}">'
                 f'<animateTransform attributeName="transform" type="rotate" from="0 {ix} {iy}" to="360 {ix} {iy}" dur="3.4s" repeatCount="indefinite"/>'
@@ -838,7 +814,7 @@ def card_stage(p: dict, t: dict) -> str:
             for b in range(4):
                 bx = ix - 9 + b * 5
                 parts.append(
-                    f'<rect x="{bx}" y="{iy - 2}" width="3" height="6" rx="1" fill="{col}">'
+                    f'<rect x="{bx}" y="{iy - 2}" width="3" height="6" rx="1.5" fill="{col}">'
                     f'<animate attributeName="height" values="4;15;4" dur="{0.8 + b * 0.18:.2f}s" repeatCount="indefinite"/>'
                     f'<animate attributeName="y" values="{iy + 2};{iy - 9};{iy + 2}" dur="{0.8 + b * 0.18:.2f}s" repeatCount="indefinite"/>'
                     "</rect>"
@@ -861,14 +837,14 @@ def card_stage(p: dict, t: dict) -> str:
 
 
 def card_stack(p: dict, t: dict, icons: dict[str, str | None]) -> str:
-    """4x6 Press-Stamp tech stack grid with diagonal wave cascade & Beat coverage pills."""
-    parts = [editorial_header(t, "SECTION IV · TYPESETTING & ENGINEERING STACK", "TOOLS · FRAMEWORKS · PROTOCOLS", "olive")]
+    """4x6 symmetrical tech stack grid with diagonal wave cascade & domain pills."""
+    parts = [section_label(t, PAD, 46, "04 // TOOLKIT & SUPERPOWERS", "mint")]
     tile = 54
     x0 = 186
     cols = 6
     gap = (RIGHT - x0 - cols * tile) / (cols - 1)
-    row_colors = [t["red"], t["navy"], t["olive"], t["brown"]]
-    y = 82
+    row_colors = [t["mint"], t["violet"], t["gold"], t["coral"]]
+    y = 78
 
     for r_idx, group in enumerate(p["stack"]):
         col = row_colors[r_idx % len(row_colors)]
@@ -879,8 +855,8 @@ def card_stack(p: dict, t: dict, icons: dict[str, str | None]) -> str:
             parts.append(
                 f'<g class="stile">'
                 f'<g class="twave" style="animation-delay:{delay:.2f}s">'
-                f'<rect x="{x:.1f}" y="{y}" width="{tile}" height="{tile}" rx="7" fill="{t["panel"]}" stroke="{t["border"]}" stroke-width="1.2"/>'
-                f'<rect class="tglow" style="animation-delay:{delay:.2f}s" x="{x:.1f}" y="{y}" width="{tile}" height="{tile}" rx="7" fill="none" stroke="{col}" stroke-width="1.8"/>'
+                f'<rect x="{x:.1f}" y="{y}" width="{tile}" height="{tile}" rx="14" fill="{t["chip"]}" stroke="{t["chip_border"]}"/>'
+                f'<rect class="tglow" style="animation-delay:{delay:.2f}s" x="{x:.1f}" y="{y}" width="{tile}" height="{tile}" rx="14" fill="none" stroke="{col}" stroke-width="1.6"/>'
             )
             path = icons.get(item["icon"]) if item["icon"] else None
             if path:
@@ -897,9 +873,9 @@ def card_stack(p: dict, t: dict, icons: dict[str, str | None]) -> str:
         y += tile + 42
 
     y += 4
-    parts.append(f'<path d="M{PAD} {y}H{RIGHT}" stroke="{t["border"]}" stroke-dasharray="3 3"/>')
+    parts.append(f'<path d="M{PAD} {y}H{RIGHT}" stroke="{t["border"]}"/>')
     y += 28
-    parts.append(text(PAD, y + 4, "BEAT & FOCUS", 10.5, t["muted"], mono=True, weight=700, spacing=1.2))
+    parts.append(text(PAD, y + 4, "DOMAINS", 11, t["muted"], mono=True, weight=700, spacing=1.3))
     x = x0
     row_y = y - 14
     for d_idx, domain in enumerate(p["domains"]):
@@ -909,11 +885,11 @@ def card_stack(p: dict, t: dict, icons: dict[str, str | None]) -> str:
             row_y += 36
         d_col = row_colors[d_idx % len(row_colors)]
         parts.append(
-            f'<rect x="{x:.1f}" y="{row_y:.1f}" width="{pill:.1f}" height="27" rx="4" '
+            f'<rect x="{x:.1f}" y="{row_y:.1f}" width="{pill:.1f}" height="27" rx="13.5" '
             f'fill="{t["chip"]}" stroke="{t["chip_border"]}"/>'
-            f'<rect x="{x + 10:.1f}" y="{row_y + 11:.1f}" width="5" height="5" rx="1" fill="{d_col}">'
+            f'<circle cx="{x + 13:.1f}" cy="{row_y + 13.5:.1f}" r="2.6" fill="{d_col}">'
             f'<animate attributeName="opacity" values="0.45;1;0.45" dur="3.2s" begin="{d_idx * 0.25:.2f}s" repeatCount="indefinite"/>'
-            "</rect>"
+            "</circle>"
             + text(x + 19 + (pill - 19) / 2, row_y + 17.5, domain, 12, t["soft"], anchor="middle")
         )
         x += pill + 8
@@ -932,8 +908,8 @@ def card_stack(p: dict, t: dict, icons: dict[str, str | None]) -> str:
 
 
 def card_activity(p: dict, t: dict, days: list[tuple[str, int]], stats: dict) -> str:
-    """Isometric 3D Olive-Green contribution skyline with Ferrari Red peak beacon."""
-    height = 446
+    """Isometric 3D contribution skyline with breathing active towers & gold peak beacon."""
+    height = 436
     first_day = dt.date.fromisoformat(days[0][0])
     start = first_day - dt.timedelta(days=(first_day.weekday() + 1) % 7)
     cells = []
@@ -970,7 +946,7 @@ def card_activity(p: dict, t: dict, days: list[tuple[str, int]], stats: dict) ->
 
     min_x, max_x = min(x for x, _ in points), max(x for x, _ in points)
     min_y, max_y = min(y for _, y in points), max(y for _, y in points)
-    box = (PAD + 4, 80, 560, 378)
+    box = (PAD + 4, 72, 560, 368)
     scale = min((box[2] - box[0]) / (max_x - min_x), (box[3] - box[1]) / (max_y - min_y))
     off_x = box[0] + ((box[2] - box[0]) - (max_x - min_x) * scale) / 2 - min_x * scale
     off_y = box[1] + ((box[3] - box[1]) - (max_y - min_y) * scale) / 2 - min_y * scale
@@ -983,7 +959,7 @@ def card_activity(p: dict, t: dict, days: list[tuple[str, int]], stats: dict) ->
         sx, sy = screen_xy(x, y, h)
         return f"{sx:.1f},{sy:.1f}"
 
-    parts = [editorial_header(t, "SECTION V · 52-WEEK PRINT LOG", "CONTRIBUTION LEDGER · LIVE GRAPHQL", "olive")]
+    parts = [section_label(t, PAD, 46, "05 // 3D CONTRIBUTION SKYLINE", "mint")]
     order = sorted(prisms, key=lambda prism: (prism[0] * week_axis[1] + prism[1] * day_axis[1], prism[0]))
     peak_beacon = None
 
@@ -1019,33 +995,30 @@ def card_activity(p: dict, t: dict, days: list[tuple[str, int]], stats: dict) ->
         )
 
     x0 = 602
-    parts.append(f'<path d="M578 78V370" stroke="{t["border"]}" stroke-dasharray="3 3"/>')
-    parts.append(
-        f'<rect x="{x0}" y="84" width="7" height="7" rx="1.5" fill="{t["red"]}"/>'
-        + text(x0 + 14, 92, "LAST 12 MONTHS", 11.5, t["red"], mono=True, weight=700, spacing=1.3)
-    )
+    parts.append(f'<path d="M578 72V360" stroke="{t["border"]}"/>')
+    parts.append(section_label(t, x0, 82, "LAST 12 MONTHS", "gold"))
 
     def stat(y: int, caption: str, value: str, suffix: str) -> list[str]:
-        out = [text(x0, y, caption, 10.5, t["muted"], mono=True, weight=600, spacing=1.2)]
-        out.append(text(x0, y + 38, value, 34, t["text"], serif=True, weight=700))
+        out = [text(x0, y, caption, 11, t["muted"], mono=True, weight=600, spacing=1.3)]
+        out.append(text(x0, y + 38, value, 34, t["text"], weight=700))
         if suffix:
             out.append(text(x0 + figure_width(value, 34) + 14, y + 38, suffix, 13.5, t["muted"]))
         return out
 
-    parts += stat(130, "CONTRIBUTIONS", f"{stats['total']:,}", f"{stats['active']} active days")
-    parts += stat(208, "STREAK  CURRENT / BEST", f"{stats['current']} / {stats['best']}", "days")
+    parts += stat(122, "CONTRIBUTIONS", f"{stats['total']:,}", f"{stats['active']} active days")
+    parts += stat(200, "STREAK  CURRENT / BEST", f"{stats['current']} / {stats['best']}", "days")
     peak_label = f"on {pretty_date(stats['peak_date'])}" if stats["peak"] else "no activity yet"
-    parts += stat(286, "PEAK DAY", str(stats["peak"]), peak_label)
-    parts.append(text(x0, 364, "AVG / DAY", 10.5, t["muted"], mono=True, weight=600, spacing=1.2))
-    parts.append(text(x0 + 96, 364, f"{stats['avg']:.2f}", 14, t["olive"], mono=True, weight=700))
+    parts += stat(278, "PEAK DAY", str(stats["peak"]), peak_label)
+    parts.append(text(x0, 356, "AVG / DAY", 11, t["muted"], mono=True, weight=600, spacing=1.3))
+    parts.append(text(x0 + 102, 356, f"{stats['avg']:.2f}", 14, t["mint"], mono=True, weight=700))
 
-    parts.append(text(PAD, 402, f"@{p['login'].upper()}", 14.5, t["text"], serif=True, weight=700, spacing=0.6))
-    parts.append(text(PAD, 426, "less", 11, t["muted"], mono=True))
+    parts.append(text(PAD, 392, f"@{p['login'].upper()}", 14.5, t["text"], weight=700, spacing=0.6))
+    parts.append(text(PAD, 416, "less", 11, t["muted"], mono=True))
     for i, color in enumerate(t["levels"] + [t["peak"]]):
-        parts.append(f'<rect x="{PAD + 38 + i * 15}" y="416" width="11" height="11" rx="2" fill="{color}"/>')
-    parts.append(text(PAD + 38 + 5 * 15 + 4, 426, "more", 11, t["muted"], mono=True))
+        parts.append(f'<rect x="{PAD + 38 + i * 15}" y="406" width="11" height="11" rx="2" fill="{color}"/>')
+    parts.append(text(PAD + 38 + 5 * 15 + 4, 416, "more", 11, t["muted"], mono=True))
     span = f"{pretty_date(stats['start'])} → {pretty_date(stats['end'])}"
-    parts.append(text(RIGHT, 426, span, 11, t["muted"], mono=True, anchor="end"))
+    parts.append(text(RIGHT, 416, span, 11, t["muted"], mono=True, anchor="end"))
 
     css = (
         "@keyframes towerwave{0%,100%{transform:translateY(0);opacity:1}50%{transform:translateY(-3.5px);opacity:0.9}}"
@@ -1060,8 +1033,8 @@ def card_activity(p: dict, t: dict, days: list[tuple[str, int]], stats: dict) ->
 
 
 def card_languages(p: dict, t: dict, shares: list[tuple[str, float]], numbers: list[tuple[str, int]]) -> str:
-    """Editorial Code Ledger Donut + Shimmering Bars + Framed Stat Boxes."""
-    height = 428
+    """Animated orbital language donut + shimmering bars + spotlight scorecard."""
+    height = 418
     major = [(name, s) for name, s in shares if s >= 0.001]
     shown = major[:6]
     shown_names = {name for name, _ in shown}
@@ -1069,8 +1042,8 @@ def card_languages(p: dict, t: dict, shares: list[tuple[str, float]], numbers: l
     if rest > 0:
         shown.append(("Other", rest))
 
-    parts = [editorial_header(t, "SECTION VI · CODE LEDGER & ARCHIVE STATS", "LANGUAGE DISTRIBUTION", "navy")]
-    cx, cy, outer, inner = 196, 232, 124, 86
+    parts = [section_label(t, PAD, 46, "06 // CODE DNA & REPO TELEMETRY", "violet")]
+    cx, cy, outer, inner = 196, 224, 126, 88
     angle = -math.pi / 2
     gap = 0.016 if len(shown) > 1 else 0
 
@@ -1098,8 +1071,8 @@ def card_languages(p: dict, t: dict, shares: list[tuple[str, float]], numbers: l
         f'<animateTransform attributeName="transform" type="rotate" from="360 {cx} {cy}" to="0 {cx} {cy}" dur="14s" repeatCount="indefinite"/>'
         "</circle>"
     )
-    parts.append(text(cx, cy + 10, str(len(shares)), 46, t["text"], serif=True, weight=700, anchor="middle"))
-    parts.append(text(cx, cy + 35, "languages", 13.5, t["muted"], anchor="middle"))
+    parts.append(text(cx, cy + 10, str(len(shares)), 46, t["text"], weight=700, anchor="middle"))
+    parts.append(text(cx, cy + 36, "languages", 14, t["muted"], anchor="middle"))
 
     x0 = 392
     bar_x, bar_w = 560, 232
@@ -1114,16 +1087,16 @@ def card_languages(p: dict, t: dict, shares: list[tuple[str, float]], numbers: l
         "</defs>"
     )
     for i, (name, share) in enumerate(shown):
-        y = 100 + i * 29
+        y = 92 + i * 29
         color = t["slices"][i % len(t["slices"])]
         w = max(4.0, bar_w * share / top_share)
-        parts.append(f'<rect x="{x0}" y="{y - 10}" width="11" height="11" rx="2" fill="{color}"/>')
+        parts.append(f'<rect x="{x0}" y="{y - 10}" width="11" height="11" rx="3" fill="{color}"/>')
         parts.append(text(x0 + 22, y, name, 14, t["text"], weight=600))
-        parts.append(f'<rect x="{bar_x}" y="{y - 7}" width="{bar_w}" height="6" rx="2" fill="{t["empty"]}"/>')
-        parts.append(f'<rect x="{bar_x}" y="{y - 7}" width="{w:.1f}" height="6" rx="2" fill="{color}"/>')
+        parts.append(f'<rect x="{bar_x}" y="{y - 7}" width="{bar_w}" height="6" rx="3" fill="{t["empty"]}"/>')
+        parts.append(f'<rect x="{bar_x}" y="{y - 7}" width="{w:.1f}" height="6" rx="3" fill="{color}"/>')
         if w > 18:
             parts.append(
-                f'<clipPath id="clip-bar-{i}"><rect x="{bar_x}" y="{y - 7}" width="{w:.1f}" height="6" rx="2"/></clipPath>'
+                f'<clipPath id="clip-bar-{i}"><rect x="{bar_x}" y="{y - 7}" width="{w:.1f}" height="6" rx="3"/></clipPath>'
                 f'<g clip-path="url(#clip-bar-{i})">'
                 f'<rect x="{bar_x - 36}" y="{y - 7}" width="36" height="6" fill="url(#barPulse)">'
                 f'<animate attributeName="x" values="{bar_x - 36};{bar_x + w:.1f};{bar_x + w:.1f}" keyTimes="0;0.45;1" dur="3.6s" begin="{i * 0.3:.2f}s" repeatCount="indefinite"/>'
@@ -1132,24 +1105,24 @@ def card_languages(p: dict, t: dict, shares: list[tuple[str, float]], numbers: l
         pct = "<0.1%" if share < 0.001 else (f"{share * 100:.1f}%" if share < 0.1 else f"{share * 100:.0f}%")
         parts.append(text(RIGHT, y, pct, 12, t["muted"], mono=True, anchor="end"))
 
-    parts.append(text(x0, 326, f"ARCHIVE LEDGER · @{p['login'].upper()}", 10.5, t["muted"], mono=True, weight=700, spacing=1.2))
+    parts.append(text(x0, 318, f"BY THE NUMBERS · @{p['login'].upper()}", 11, t["muted"], mono=True, weight=600, spacing=1.3))
     tile_gap = 12
     tile_w = (RIGHT - x0 - tile_gap * 3) / 4
-    num_colors = [t["red"], t["navy"], t["olive"], t["brown"]]
+    num_colors = [t["mint"], t["gold"], t["violet"], t["coral"]]
     step = 2.4
     for i, (caption, value) in enumerate(numbers):
         x = x0 + i * (tile_w + tile_gap)
         col = num_colors[i % len(num_colors)]
         hl_cls = "numhl0" if i == 0 else "numhlN"
         parts.append(
-            f'<rect x="{x:.1f}" y="340" width="{tile_w:.1f}" height="58" rx="6" fill="{t["panel"]}" stroke="{t["border"]}"/>'
-            f'<rect class="{hl_cls}" style="animation-delay:{i * step:.2f}s" x="{x:.1f}" y="340" width="{tile_w:.1f}" height="58" rx="6" fill="none" stroke="{col}" stroke-width="1.8"/>'
-            f'<rect x="{x:.1f}" y="340" width="{tile_w:.1f}" height="3" rx="1" fill="{col}"/>'
+            f'<rect x="{x:.1f}" y="332" width="{tile_w:.1f}" height="58" rx="10" fill="{t["panel"]}" stroke="{t["border"]}"/>'
+            f'<rect class="{hl_cls}" style="animation-delay:{i * step:.2f}s" x="{x:.1f}" y="332" width="{tile_w:.1f}" height="58" rx="10" fill="none" stroke="{col}" stroke-width="1.6"/>'
+            f'<rect x="{x + 12:.1f}" y="332" width="22" height="2.5" rx="1.25" fill="{col}"/>'
         )
-        parts.append(text(x + 14, 369, f"{value:,}", 21, t["text"], serif=True, weight=700))
-        parts.append(text(x + 14, 387, caption, 9.5, t["muted"], mono=True, spacing=1.0))
+        parts.append(text(x + 14, 360, f"{value:,}", 21, t["text"], weight=700))
+        parts.append(text(x + 14, 379, caption, 9.5, t["muted"], mono=True, spacing=1.0))
 
-    css = cycle_dual_css("numhl", len(numbers), step, prop="opacity", on_val="0.95", off_val="0")
+    css = cycle_dual_css("numhl", len(numbers), step, prop="opacity", on_val="0.9", off_val="0")
     top = ", ".join(f"{name} {share * 100:.0f}%" for name, share in shown[:4])
     return document(t, height, "".join(parts), f"{len(shares)} languages across public repositories: {top}", css)
 
