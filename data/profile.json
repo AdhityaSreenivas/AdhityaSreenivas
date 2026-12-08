@@ -1,8 +1,10 @@
 {
   "login": "AdhityaSreenivas",
   "name": "Adhitya Sreenivas",
-  "badge": "SIGNAL LIVE · ADHITYA.OS",
-  "tagline": "Bangalore & Coimbatore, India  ·  B.Tech CSE-IoT '29 @ Jain University",
+  "masthead": "THE ADHITYA DISPATCH",
+  "edition": "VOL. IV · ISSUE 29",
+  "badge": "LIVE EDITION · EST. 2025",
+  "tagline": "B.Tech CSE-IoT '29 @ Jain University · Bangalore & Coimbatore, India",
   "roles": [
     "CSE-IoT Engineer · Jain Univ '29",
     "AI & Statistical Systems Builder",
@@ -10,9 +12,9 @@
     "Debater · MC · WebSummit '26 Pitch"
   ],
   "highlights": [
-    { "value": "NIRAL '26", "label": "BEST INNOVATION AWARD", "accent": "gold" },
-    { "value": "WebSummit '26", "label": "QATAR STALL & PITCH FEST", "accent": "mint" },
-    { "value": "SIH '25 & '26", "label": "ZENITH '26 · TECHSPARKS '25", "accent": "violet" }
+    { "value": "NIRAL '26", "label": "BEST INNOVATION AWARD", "accent": "red" },
+    { "value": "WebSummit '26", "label": "QATAR STALL & PITCH FEST", "accent": "navy" },
+    { "value": "SIH '25 & '26", "label": "ZENITH '26 · TECHSPARKS '25", "accent": "olive" }
   ],
   "about": "Curious B.Tech CSE-IoT undergraduate at Jain University (Batch of '29) building high-reliability AI pipelines, full-stack platforms, and connected products. Whether tuning a 1,832 rec/s statistical anomaly engine, pitching dResume at WebSummit Qatar, or commanding a debate and theatre stage, I care about engineering that measures up and stories that move people.",
   "ethos": "Measure rigorously, ship cleanly, and present like you're on the WebSummit stage.",
@@ -66,28 +68,28 @@
   ],
   "stage": [
     {
-      "kicker": "STAGE · GLOBAL",
+      "kicker": "GLOBAL STAGE · DISPATCH",
       "title": "WebSummit Qatar 2026",
       "detail": "Represented dResume at the exhibition stall, pitch fest, and live company presentations.",
-      "accent": "mint"
+      "accent": "red"
     },
     {
-      "kicker": "TROPHY · HACKATHONS",
+      "kicker": "FRONT PAGE · HONORS",
       "title": "NIRAL '26 Best Innovation",
       "detail": "Award winner at NIRAL 2026; active builder across SIH 2025 & 2026, Zenith'26, and TechSparks '25.",
-      "accent": "gold"
+      "accent": "olive"
     },
     {
-      "kicker": "LAB · RESEARCH",
+      "kicker": "RESEARCH DESK · LAB",
       "title": "Agentic AI × HR Paper",
       "detail": "Authoring research on Agentic AI in HR while shipping an Android & iOS Sports Arena Booking App.",
-      "accent": "violet"
+      "accent": "navy"
     },
     {
-      "kicker": "MIC · LEADERSHIP",
+      "kicker": "ARTS & PODIUM · CAMPUS",
       "title": "Debate, Theatre & MC",
       "detail": "Intra-college debate champion, Master of Ceremony host, theatre club organizer, and school leader.",
-      "accent": "coral"
+      "accent": "brown"
     }
   ],
   "stack": [
